@@ -105,6 +105,7 @@ void HostScene::mousePressCB(const MouseEvent& event, Uint8 clicks, bool focus) 
 #pragma mark Update / Render
 
 void HostScene::update(float dt) {
+    _networkCtrl.update(true);
     // TODO refactor
 //    if (_network) {
 //        _network->receive([](const std::string&, const std::vector<std::byte>&) {

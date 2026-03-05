@@ -24,8 +24,8 @@ bool NetworkController::checkClientConnection() {
     auto state = _network->getState();
     switch (state) {
     case NetcodeConnection::State::NEGOTIATING:
-        _status=Status::JOIN;
-            break;
+        _status = Status::JOIN;
+        break;
     case NetcodeConnection::State::CONNECTED:
         if (_status != Status::START) {
             _status = Status::WAIT;
@@ -66,7 +66,7 @@ std::string NetworkController::hex2dec(const std::string& hex) {
 bool NetworkController::checkHostConnection() {
 
     NetcodeConnection::State state = _network->getState();
-    
+
     switch (state) {
     case NetcodeConnection::State::NEGOTIATING:
         _status = Status::WAIT;
@@ -84,7 +84,6 @@ bool NetworkController::checkHostConnection() {
     case NetcodeConnection::State::FAILED:
     case NetcodeConnection::State::DISCONNECTED:
         disconnect();
-        _status = Status::WAIT;
         return false;
 
     default:
@@ -97,62 +96,65 @@ bool NetworkController::checkHostConnection() {
 
 #pragma mark CallbackMethods
 
-void NetworkController::dispatcher(const std::string source, const std::vector<std::byte> &message){
+void NetworkController::dispatcher(const std::string source, const std::vector<std::byte>& message) {
     // if source is broadcast, it is a message from the host
-    if (source=="broadcast"){
+    if (source == "broadcast") {
 
-    // Any message from the host means the game is starting
+        // Any message from the host means the game is starting
         if (!message.empty()) {
             _status = Status::START;
         }
         checkClientConnection();
-            
+
     }
     // if source is a uuid, it is from a client
-    
+
 }
 
 #pragma mark PublicMethods
 
-void NetworkController::init(const std::shared_ptr<cugl::JsonValue> json, bool isHost){
-    _playerCount=1;
+void NetworkController::init(const std::shared_ptr<cugl::JsonValue> json, bool isHost) {
+    _playerCount = 1;
     _config.set(json);
     _status = isHost ? Status::WAIT : Status::IDLE;
 }
 
-std::string NetworkController::connect(bool isHost, const std::string& roomCode){
-    if(isHost){
+std::string NetworkController::connect(bool isHost, const std::string& roomCode) {
+    if (isHost) {
         _network = NetcodeConnection::alloc(_config);
         _network->open();
         checkHostConnection();
-    } else {
+    }
+    else {
         std::string hex = dec2hex(roomCode);
         _network = NetcodeConnection::alloc(_config, hex);
         _network->open();
         checkClientConnection();
     }
-    
-    _network->onReceipt([this](const std::string& source,
-                               const std::vector<std::byte>& data){
-        if (source=="broadcast"){
 
-        // Any message from the host means the game is starting
-            if (!data.empty()) {
-                _status = Status::START;
+    _network->onReceipt([this](const std::string& source,
+        const std::vector<std::byte>& data) {
+            if (source == "broadcast") {
+
+                // Any message from the host means the game is starting
+                if (!data.empty()) {
+                    _status = Status::START;
+                }
+                checkClientConnection();
+
             }
-            checkClientConnection();
-                
-        }
-        
-    }); // attach recieve listener when we start up
-    return hex2dec(_network->getRoom());
+
+        }); // attach recieve listener when we start up
+    std::string room = _network->getRoom();
+    if (room.empty()) return "-----";
+    return hex2dec(room);
 }
 
 void NetworkController::startGame() {
-        if (_network) {
-            _network->startSession();
-            std::vector<std::byte> msg = { std::byte(255) };
-            _network->broadcast(msg);
-        }
-        _status = Status::START;
+    if (_network) {
+        _network->startSession();
+        std::vector<std::byte> msg = { std::byte(255) };
+        _network->broadcast(msg);
+    }
+    _status = Status::START;
 }

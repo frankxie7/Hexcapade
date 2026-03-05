@@ -19,41 +19,51 @@ private:
     cugl::netcode::NetcodeConfig _config;
     int _playerCount;
     Status _status;
-    
+
 #pragma mark Helpers
     static std::string dec2hex(const std::string& dec);
     static std::string hex2dec(const std::string& hex);
     void dispatcher(const std::string source,
-                    const std::vector<std::byte>& message);
-    
+        const std::vector<std::byte>& message);
+
     bool checkHostConnection();
     bool checkClientConnection();
 
-    
+
 public:
     NetworkController() {}
-    ~NetworkController() {disconnect();}
-    
+    ~NetworkController() { disconnect(); }
+
     void init(const std::shared_ptr<cugl::JsonValue> json, bool isHost);
-    
-    std::string connect(bool isHost, const std::string& roomCode="");
-    
-    Status getStatus(){return _status;}
-    
 
-    int playerCount() {return _playerCount;}
+    std::string connect(bool isHost, const std::string& roomCode = "");
 
-    std::string getRoomCode(){return hex2dec(_network->getRoom());}
-    
-    
+    Status getStatus() { return _status; }
+
+
+    int playerCount() { return _playerCount; }
+
+    std::string getRoomCode() {
+        if (!_network) return "-----";
+        std::string room = _network->getRoom();
+        if (room.empty()) return "-----";
+        return hex2dec(room);
+    }
+
+    void update(bool isHost) {
+        if (!_network || _status == Status::ABORT) return;
+        if (isHost) checkHostConnection();
+        else checkClientConnection();
+    }
+
     void disconnect() {
         if (_network) { _network->close(); }
         _network = nullptr;
         _status = Status::ABORT;
     }
-        
+
     void startGame();
-    
+
 
 };
 #endif // !__NETWORK_CONTROLLER_H__

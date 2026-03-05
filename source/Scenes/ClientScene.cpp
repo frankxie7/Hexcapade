@@ -193,6 +193,7 @@ void ClientScene::mousePressCB(const MouseEvent& event, Uint8 clicks, bool focus
 #pragma mark Update / Render
 
 void ClientScene::update(float dt) {
+    _networkCtrl.update(false);
     // TODO outsource this to network controller
 //    if (_networkCtrl.getNetwork()) {
 //        _networkCtrl.getNetwork()->receive([this](const std::string& source,
@@ -299,4 +300,4 @@ void ClientScene::render() {
     }
 
     _batch->end();
-}   
+}
