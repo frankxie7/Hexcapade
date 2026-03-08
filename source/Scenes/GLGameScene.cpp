@@ -244,6 +244,29 @@ void GameScene::preUpdate(float dt) {
         _playerLost = true;
     }
 
+    if (!_ishost && _networkCtrl.hasNetwork()) {
+        ClientInput ci;
+        ci.joystickAngle = _input.getMove().isZero() ? 0.0f
+            : _input.getMove().getAngle();
+        ci.pickupPressed = _input.pressedPickup();
+
+        switch (_input.getGesture()) {
+        case InputController::Gesture::FIREBALL:
+            ci.spellType = 1;
+            ci.spellAngle = _player->_playerAngle;
+            break;
+        case InputController::Gesture::FREEZE:
+            ci.spellType = 2;
+            ci.spellAngle = _player->_playerAngle;
+            break;
+        default:
+            ci.spellType = 0;
+            break;
+        }
+        _networkCtrl.sendInput(ci);
+    }
+
+
     // Check enemy spawning
     //lastEnemySpawn += dt;
     //if (lastEnemySpawn > 7) {
@@ -534,8 +557,16 @@ void GameScene::setActive(bool value) {
         Scene2::setActive(value);
         if (value) {
             _input.activate();
-            //
-        } else {
+            // Host registers callback to collect client inputs each frame
+            if (_ishost) {
+                _networkCtrl.setInputCallback(
+                    [this](const std::string& playerId, const ClientInput& input) {
+                        _clientInputs[playerId] = input;
+                    }
+                );
+            }
+        }
+        else {
             _input.deactivate();
         }
     }

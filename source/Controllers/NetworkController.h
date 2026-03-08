@@ -5,6 +5,7 @@
 //  Created by Serena Duncan on 3/2/26.
 //
 #include <cugl/cugl.h>
+#include "MessageSerializer.h"
 
 #ifndef __NETWORK_CONTROLLER_H__
 #define __NETWORK_CONTROLLER_H__
@@ -12,6 +13,8 @@
 class NetworkController {
 public:
     enum class Status { IDLE, JOIN, WAIT, START, ABORT };
+
+    using InputCallback = std::function<void(const std::string& playerId, const ClientInput&)>;
 
 private:
 #pragma mark Attributes
@@ -21,7 +24,9 @@ private:
     Status _status;
     bool _ishost;
     std::string _currHost;
-    
+    InputCallback _inputCallback;
+    void attachReceiptHandler();
+
 #pragma mark Helpers
     static std::string dec2hex(const std::string& dec);
     static std::string hex2dec(const std::string& hex);
@@ -43,6 +48,21 @@ public:
         _network = network;
         _playerCount = network->getNumPlayers();
         // idk what to do about status
+    }
+
+    void setInputCallback(InputCallback cb) {
+        _inputCallback = cb;
+        if (_network) attachReceiptHandler();
+    }
+
+    void sendInput(const ClientInput& input) {
+        if (!_network || !_ishost == false) return;
+        auto bytes = MessageSerializer::encodeClientInput(input);
+        _network->sendToHost(bytes);
+    }
+
+    bool isHost() const {
+        return _ishost;
     }
     
     void connect(bool isHost, const std::string& roomCode="");

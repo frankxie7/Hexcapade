@@ -37,6 +37,7 @@ protected:
     // CONTROLLERS are attached directly to the scene (no pointers)
     NetworkController _networkCtrl;
     bool _ishost;
+    std::unordered_map<std::string, ClientInput> _clientInputs;
     /** The controller to manage the ship */
     InputController _input;
     std::shared_ptr<InputDisplay> _inputDisplay;

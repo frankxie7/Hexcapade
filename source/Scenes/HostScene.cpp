@@ -74,7 +74,7 @@ void HostScene::update(float dt) {
     if (_networkCtrl.getStatus() == NetworkController::Status::IDLE && _networkCtrl.hasNetwork()) {
         //_gameid->setText(_networkCtrl.getRoomCode());
         std::string code = _networkCtrl.getRoomCode();
-        if (!code.empty()) {              // ← add this guard
+        if (!code.empty()) {
             _gameid->setText(code);
         }
     }
