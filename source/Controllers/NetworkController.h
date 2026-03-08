@@ -95,8 +95,6 @@ public:
     }
         
     void startGame();
-    
-
 };
 #endif // !__NETWORK_CONTROLLER_H__
 

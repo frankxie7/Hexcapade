@@ -253,11 +253,11 @@ void GameScene::preUpdate(float dt) {
         switch (_input.getGesture()) {
         case InputController::Gesture::FIREBALL:
             ci.spellType = 1;
-            ci.spellAngle = _player->_playerAngle;
+            ci.spellAngle = _player->getAngle();
             break;
         case InputController::Gesture::FREEZE:
             ci.spellType = 2;
-            ci.spellAngle = _player->_playerAngle;
+            ci.spellAngle = _player->getAngle();
             break;
         default:
             ci.spellType = 0;

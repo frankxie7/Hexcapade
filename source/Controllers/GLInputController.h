@@ -432,8 +432,6 @@ private:
     
     void touchMotionCB(const cugl::TouchEvent& event, const cugl::Vec2& previous, bool focus);
     
-    Zone _mouseDownZone = Zone::UNDEFINED;
-    
 public:
     void deactivate();
     void activate();

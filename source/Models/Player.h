@@ -14,20 +14,24 @@ class Player : public Entity {
 private:
     float _speed;
 
+protected:
+    float _playerAngle;
+
+
 public:
 #pragma mark Constructors
-    
+
     /**
      * Creates a player
      */
     Player(const cugl::Vec2& pos, float speed);
-    
+
     /**
      * Disposes the ship, releasing all resources.
      */
     ~Player() {}
 
-    
+
 #pragma mark Properties
     /**
      * Returns the velocity of this ship.
@@ -54,9 +58,6 @@ public:
     float getAngle() { return _playerAngle; }
 
     cugl::Vec2 getDirection() { return cugl::Vec2(std::cos(_playerAngle), std::sin(_playerAngle)); }
-    
-private:
-    float _playerAngle;
 };
 
 #endif // !__GP_PLAYER_H__

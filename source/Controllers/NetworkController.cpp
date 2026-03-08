@@ -33,7 +33,10 @@ bool NetworkController::checkClientConnection() {
         }
         _playerCount = (int)_network->getNumPlayers();
         break;
-
+    case NetcodeConnection::State::INSESSION:
+        _status = Status::START;
+        _playerCount = (int)_network->getNumPlayers();
+        break;
     case NetcodeConnection::State::DENIED:
     case NetcodeConnection::State::MISMATCHED:
     case NetcodeConnection::State::INVALID:
