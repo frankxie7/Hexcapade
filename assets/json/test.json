@@ -1,7 +1,0 @@
-  {
-    "uint8" "type=INPUT;",
-    "uint8" "moveX;",
-    "uint8" "moveY;",
-    "uint8" "gesture;",
-    "uint8" "pickup;"
-  }
