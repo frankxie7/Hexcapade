@@ -299,9 +299,9 @@ void GameScene::reset()
     _runRevision = std::max(1, _runRevision + 1);
     rebuildMapForRun();
     _map -> populateObtacles(_networkCtrl, _rectFact, _rectFactId);
-    if (_networkCtrl->isHost()) {
-        _networkCtrl->startGame();
-    }
+//    if (_networkCtrl->isHost()) {
+//        _networkCtrl->startGame();
+//    }
 }
 
 #pragma mark -
@@ -334,7 +334,8 @@ void GameScene::rebuildMapForRun() {
         CULog("map generation failed for run revision %d", _runRevision);
         return;
     }
-    _map -> populateObtacles(_networkCtrl, _rectFact, _rectFactId);
+    if (_networkCtrl->isHost())
+        _map -> populateObtacles(_networkCtrl, _rectFact, _rectFactId);
     auto n = _map -> draw2();
     n->setAnchor(Vec2::ANCHOR_BOTTOM_LEFT);
     n->setPosition(Vec2::ZERO);
@@ -458,6 +459,13 @@ void GameScene::preUpdate(float dt)
 {
     if(_timer > 0){
         _timer -= 1;
+    }
+    if (_timer==0){
+        bool won = _quota <= _depositedValue;
+        _playerWon = won;
+        _playerLost = !won;
+        _networkCtrl->pushOutEvent(EndGameEvent::allocEndGameEvent(won));
+        return;
     }
     
     _input.update(dt);
@@ -633,12 +641,12 @@ void GameScene::preUpdate(float dt)
     _inputDisplay->setUIOffset(getHUDOffset());
     _inputDisplay->update(playerScreenPos);
 
-    if (_player->getHealth() <= 0) {
-        _playerLost = true;
-    }
-    if ((_playerLost || _playerWon) && _networkCtrl->isHost()) {
-        _networkCtrl->endGame(_playerWon); // RN DOES NOTHING
-    }
+//    if (_player->getHealth() <= 0) {
+//        _playerLost = true;
+//    }
+//    if ((_playerLost || _playerWon) && _networkCtrl->isHost()) {
+//        _networkCtrl->endGame(_playerWon); // RN DOES NOTHING
+//    }
 }
 
 /**
@@ -679,10 +687,10 @@ void GameScene::fixedUpdate(Uint64 step)
             CULog("COMBO SPELL GOT");
             processComboEvent(cse);
         }
-//        else if(auto cse = std::dynamic_pointer_cast<GameInitEvent>(e)){
-//            CULog("INIT EVENT GOT");
-//            processInitEvent(cse);
-//        }
+        else if(auto cse = std::dynamic_pointer_cast<EndGameEvent>(e)){
+            CULog("END EVENT GOT");
+            processEndEvent(cse);
+        }
     }
 
     _world->update(step / 1000000.0f);
@@ -818,12 +826,13 @@ void GameScene::renderHUD()
         Affine2 healthTrans;
         healthTrans.translate(healthX + 10 + hudOffset.x, healthY + 12 + hudOffset.y);
         _batch->drawText(healthLabel, healthTrans);
-        
+        char* timetext; // iphone doesnt support std::format, DO NOT CHANGE
+        sprintf(timetext, "Time Remaining: %.2f", _timer/60);
         std::shared_ptr<TextLayout> timerLabel = TextLayout::allocWithText(
-            "Time Remaining: " + std::to_string(_timer / 60), _font);
+            timetext, _font);
         timerLabel->layout();
         Affine2 timerTrans;
-        CULog("timerX: %f, timerY: %f", timerX, timerY);
+        //CULog("timerX: %f, timerY: %f", timerX, timerY);
         timerTrans.translate(timerX + 10 + hudOffset.x, timerY + 12 + hudOffset.y );
         _batch->drawText(timerLabel, timerTrans);
 
@@ -1068,7 +1077,6 @@ void GameScene::initMap() {
     
     if (_mapSeed != 0) {
         rebuildMapForRun();
-        
     }
     
 }
@@ -1156,10 +1164,10 @@ void GameScene::processComboEvent(const std::shared_ptr<CastSpellEvent>& e) {
     }
 }
 
-//void GameScene::processInitEvent(const std::shared_ptr<GameInitEvent>& e) {
-//    _mapSeed = e->getSeed();
-//    rebuildMapForRun();
-//}
+void GameScene::processEndEvent(const std::shared_ptr<EndGameEvent>& e) {
+    _playerWon=e->getResult();
+    _playerLost=!_playerWon;
+}
 
 /**
  * Handles any modifications necessary before collision resolution
@@ -1230,7 +1238,7 @@ void GameScene::beforeSolve(b2Contact* contact, const b2Manifold* oldManifold) {
         // TODO make this actually work?
         //CULog("here");
         //player->getBody()->ApplyLinearImpulseToCenter(b2Vec2(20 * enemy->getLinearVelocity().x, 20 * enemy->getLinearVelocity().y), true);
-        enemy->getBody()->SetLinearVelocity((b2Vec2(-1 * ATTACK_DELAY * enemy->getLinearVelocity().x, -1 * ATTACK_DELAY * enemy->getLinearVelocity().y)));
+        enemy->getBody()->SetLinearVelocity((b2Vec2(-2 * enemy->getLinearVelocity().x, -2 * enemy->getLinearVelocity().y)));
         if (enemy->getState()!=EnemyObstacle::EnemyState::ATTACK_RESET)
             player->setHealth(player->getHealth() - 2);
         CULog("health: %d", player->getHealth());

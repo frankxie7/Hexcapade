@@ -222,14 +222,11 @@ void GeometryApp::preUpdate(float dt) {
 
     _gameplay.preUpdate(dt);
 
-    if (_gameplay.hasWon()) { //TODO make this keyed on one bool in gameScene
+    if (_gameplay.gameEnded()) { //TODO make this keyed on one bool in gameScene
         _endScene.setNetwork(_gameplay.getNetwork());
-        _endScene.show(true);
+        _endScene.show(_gameplay.hasWon());
     }
-    else if (_gameplay.hasLost()) {
-        _endScene.setNetwork(_gameplay.getNetwork());
-        _endScene.show(false);
-    }
+    
 }
 
 /**
@@ -315,6 +312,7 @@ void GeometryApp::draw() {
         break;
     case State::GAME:
         if (_endScene.isVisible()) {
+//            _endScene.show(_gameplay.hasWon());
             _endScene.render();
         }
         else {
