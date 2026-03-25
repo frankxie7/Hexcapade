@@ -32,6 +32,8 @@
 #include "../Models/RectFactory.h"
 #include "../Models/ComboEvent.h"
 #include "../Models/GameInitEvent.h"
+#include "../Models/EndGameEvent.h"
+
 
 /**
  * This class is the primary gameplay constroller for the demo.
@@ -93,6 +95,8 @@ protected:
     bool _playerWon;
     /** Whether the player has lost */
     bool _playerLost;
+    /**Timer for end of game**/
+    float _timer = 3600;
 
     std::shared_ptr<cugl::AssetManager> _assets;
     /** Font for rendering HUD text */
@@ -137,6 +141,8 @@ public:
      */
     void dispose() override;
     void reset();
+    
+    bool gameEnded() {return _playerWon||_playerLost;}
 
     /**
      * Initializes the controller contents, and starts the game
@@ -269,6 +275,8 @@ public:
 private:
     void processComboEvent(const std::shared_ptr<CastSpellEvent>& e);
     void processInitEvent(const std::shared_ptr<GameInitEvent>& e);
+    void processEndEvent(const std::shared_ptr<EndGameEvent>& e);
+
 
     // this maps local HUD input into explicit pickup/drop/deposit requests
     void handleMobileHUDInput(bool& pickupRequested, bool& depositRequested, int& dropIndex);
