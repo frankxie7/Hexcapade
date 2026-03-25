@@ -6,6 +6,14 @@
 //
 #include "LevelLoader.h"
 
+LevelLoader::LevelLoader() :
+    _tileWidth(0),
+    _tileHeight(0) {
+}
+
+LevelLoader::~LevelLoader() {
+}
+
 /**
  * Loads individual tiles in tileset and assigns them to proper ID.
  * @param image img to load tileset from
