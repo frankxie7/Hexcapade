@@ -92,6 +92,8 @@ void GeometryApp::onStartup() {
     // Needed for loading screen
     _assets->attach<WidgetValue>(WidgetLoader::alloc()->getHook());
     _assets->attach<scene2::SceneNode>(Scene2Loader::alloc()->getHook());
+    _assets->attach<LevelLoader>(GenericLoader<LevelLoader>::alloc()->getHook());
+
     _assets->loadDirectory("json/loading.json");
 
     // Create a "loading" screen
@@ -100,6 +102,7 @@ void GeometryApp::onStartup() {
     _loading.setSpriteBatch(_batch);
 
     // Queue up the other assets
+    _assets->loadAsync<LevelLoader>("easy","tiles/static_easy.tmj",nullptr);
     _loading.start();
 
     cugl::netcode::NetworkLayer::start(cugl::netcode::NetworkLayer::Log::DEVELOPER);

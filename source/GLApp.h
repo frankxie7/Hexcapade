@@ -12,6 +12,7 @@
 #include "Scenes/HostScene.h"
 #include "Scenes/ClientScene.h"
 #include "Controllers/NetworkController.h"
+#include "Models/LevelLoader.h"
 
 /**
  * This class represents the application root for Hexcapade.

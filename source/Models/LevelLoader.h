@@ -8,13 +8,53 @@
 #define __TD_LEVEL_MODEL_H__
 #include <cugl/cugl.h>
 
+using namespace std;
 using namespace cugl;
 
 class LevelLoader : public Asset {
     
 protected:
+    map<int, std::shared_ptr<graphics::Texture>> _tiles;
+    Uint32 _tileWidth;
+    Uint32 _tileHeight;
+    vector<vector<queue<int>>> _flatTileMap;
     
+private:
+    bool loadTilesFromImage(std::shared_ptr<graphics::Texture> img, int firstID);
+
+public:
+    LevelLoader();
+    ~LevelLoader();
     
-}
+    /**
+     * Creates a loader with no source file.
+     *
+     * The source file can be set at any time via the setFile() method. This method
+     * does NOT load the asset.  You must call the load() method to do that.
+     *
+     * @return  an autoreleased level file
+     */
+    static std::shared_ptr<LevelLoader> alloc() {
+        std::shared_ptr<LevelLoader> result = std::make_shared<LevelLoader>();
+        return (result->init("") ? result : nullptr);
+    }
+
+    /**
+     * Creates a new game level with the given source file.
+     *
+     * This method does NOT load the level. You must call the load() method to do that.
+     * This method returns false if file does not exist.
+     *
+     * @return  an autoreleased level file
+     */
+    static std::shared_ptr<LevelLoader> alloc(std::string file) {
+        std::shared_ptr<LevelLoader> result = std::make_shared<LevelLoader>();
+        return (result->init(file) ? result : nullptr);
+    }
+    
+    virtual bool preload (const std::string& file);
+    virtual bool preload (const std::shared_ptr< JsonValue > &json);
+    
+};
 
 #endif // !__TD_LEVEL_MODEL_H__

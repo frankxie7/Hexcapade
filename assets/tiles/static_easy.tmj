@@ -504,7 +504,7 @@
  "tilesets":[
         {
          "firstgid":1,
-         "source":"Draft 1.tsx"
+         "source":"tileset_V2.tsx"
         }],
  "tilewidth":40,
  "type":"map",
