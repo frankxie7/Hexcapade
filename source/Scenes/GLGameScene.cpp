@@ -60,67 +60,73 @@ namespace {
 //        return seed == 0 ? 1u : seed;
 //    }
 
-    std::shared_ptr<Item> makePrototypeItem(const std::string& id, int kind,
-                                            const std::string& name, int value) {
-        if (kind == 0) {
-            return std::make_shared<Artifact>(
-                id,
-                name,
-                value,
-                Artifact::Effect::ARTIFACT_EFFECT
-            );
-        }
+//std::shared_ptr<Item> makePrototypeItem(const std::string& id, int kind,
+//                                        const std::string& name, int value) {
+//    if (kind == 0) {
+//        return std::make_shared<Artifact>(
+//                                          id,
+//                                          name,
+//                                          value,
+//                                          Artifact::Effect::ARTIFACT_EFFECT
+//                                          );
+//    }
+//    
+//    return std::make_shared<SpellBook>(
+//                                       id,
+//                                       name,
+//                                       value,
+//                                       SpellBook::Spell::SPELL_EFFECT
+//                                       );
+//}
 
-        return std::make_shared<SpellBook>(
-            id,
-            name,
-            value,
-            SpellBook::Spell::SPELL_EFFECT
-        );
+
+// item ids and texture stuff
+//std::string getItemTextureKey(const std::shared_ptr<Item>& item) {
+//    if (!item) {
+//        return "";
+//    }
+//    
+//    const std::string& itemId = item->getId();
+//    if (itemId.rfind("artifact_scroll", 0) == 0) {
+//        return "artifact_scroll";
+//    }
+//    if (itemId.rfind("artifact_gem", 0) == 0) {
+//        return "artifact_gem";
+//    }
+//    if (itemId.rfind("spellbook_fire", 0) == 0) {
+//        return "spellbook_fire";
+//    }
+//    if (itemId.rfind("spellbook_freeze", 0) == 0) {
+//        return "spellbook_freeze";
+//    }
+//    if (itemId.rfind("spellbook_heal", 0) == 0) {
+//        return "spellbook_heal";
+//    }
+//    
+//    // keep one tiny fallback so older ids still show something readable.
+//    if (item->getKind() == Item::Kind::ARTIFACT) {
+//        return "artifact_scroll";
+//    }
+//    return "spellbook_fire";
+//}
+
+const ItemCatalogEntryConfig* chooseWeight( const std::vector<ItemCatalogEntryConfig>& entries, const std::shared_ptr<cugl::Random>& random) {
+    
+    float totalWeight = 0.0f;
+    for (const auto& item : entries) {
+        totalWeight += item.weight;
     }
-
-    // GA: itemnet old delta-path helper retained only as reference while the
-    // first networking item pass uses full host snapshots instead.
-    std::shared_ptr<Item> makePrototypeNetItem(const std::string& itemName, int itemId) {
-        if (itemName == "artifact") {
-            return makePrototypeItem(
-                "net_artifact_" + std::to_string(itemId), 0, "artifact1", 60
-            );
+    
+    float roll = random->getClosedFloat(0.0f, totalWeight);
+    
+    for (const auto& item : entries) {
+        if ((roll -= item.weight) <= 0.0f) {
+            return &item;
         }
-        return makePrototypeItem(
-            "net_spellbook_" + std::to_string(itemId), 1, "spellbook1", 25
-        );
     }
-
-    // item ids and texture stuff
-    std::string getItemTextureKey(const std::shared_ptr<Item>& item) {
-        if (!item) {
-            return "";
-        }
-
-        const std::string& itemId = item->getId();
-        if (itemId.rfind("artifact_scroll", 0) == 0) {
-            return "artifact_scroll";
-        }
-        if (itemId.rfind("artifact_gem", 0) == 0) {
-            return "artifact_gem";
-        }
-        if (itemId.rfind("spellbook_fire", 0) == 0) {
-            return "spellbook_fire";
-        }
-        if (itemId.rfind("spellbook_freeze", 0) == 0) {
-            return "spellbook_freeze";
-        }
-        if (itemId.rfind("spellbook_heal", 0) == 0) {
-            return "spellbook_heal";
-        }
-
-        // keep one tiny fallback so older ids still show something readable.
-        if (item->getKind() == Item::Kind::ARTIFACT) {
-            return "artifact_scroll";
-        }
-        return "spellbook_fire";
-    }
+    
+    return &entries.back();
+}
 }
 
 #pragma mark -
@@ -291,6 +297,13 @@ void GameScene::reset()
     //         player->getInventory()->clear();
     //     }
     // }
+    for (auto& playerObs : _playerFact->current) {
+        if (playerObs) {
+            playerObs->clearInventory();
+        }
+    }
+    // clear any tracked item visuals so the next run can relink fresh world items
+    _itemNodes.clear();
     _inventoryValue = 0;
     _canDeposit = false;
     _inventoryPanelOpen = false;
@@ -318,7 +331,30 @@ int GameScene::getInventoryValue() const {
     //    return _inventoryValue;
     //}
     //return _player->getInventory()->getCarriedValue();
-    return 1;
+    // return 1;
+    
+    if (_player) {
+        return _player->getInventoryVal();
+    }
+    return _inventoryValue;
+}
+
+void GameScene::removeItemNode(const std::shared_ptr<ItemObstacle>& item) {
+    if (!item) {
+        return;
+    }
+
+    for (auto it = _itemNodes.begin(); it != _itemNodes.end(); ++it) {
+        if (it->first != item.get()) {
+            continue;
+        }
+
+        if (it->second) {
+            it->second->removeFromParent();
+        }
+        _itemNodes.erase(it);
+        return;
+    }
 }
 
 void GameScene::loadGameplayConfig() {
@@ -370,9 +406,21 @@ void GameScene::spawnItemsFromMap() {
         CULog("ItemFactory: no item spawn points found on map");
         return;
     }
+
+    const std::vector<ItemCatalogEntryConfig>& entries = _runConfig.item.entries;
     for (const Vec2& worldPt : spawnPts) {
         Vec2 physPos = worldPt / PHYSICS_SCALE;
-        auto params = _itemFact->serializeParams(physPos, 60, "artifact_scroll");
+        const ItemCatalogEntryConfig* item = chooseWeight(entries, _random);
+
+        int itemValue = 60;
+        std::string itemType = "artifact_scroll";
+        
+        if (item) {
+            itemValue = std::max(1, item->value);
+            itemType = item->textureAsset.empty() ? item->id : item->textureAsset;
+        }
+
+        auto params = _itemFact->serializeParams(physPos, itemValue, itemType);
         _networkCtrl->getPhysController()->addSharedObstacle(_itemFactId, params);
     }
     CULog("ItemFactory: spawned %zu items", spawnPts.size());
@@ -516,12 +564,13 @@ void GameScene::preUpdate(float dt)
     }
     handleMobileHUDInput(pickupRequested, depositRequested, dropIndex);
 
-    // host only for now
+    // EDIT host only for now
     if (_networkCtrl->isHost() && depositRequested && _canDeposit) {
-        if (_inventoryValue > 0) {
-            _depositedValue += _inventoryValue;
-            CULog("Deposited %d, total: %d / %d", _inventoryValue, _depositedValue, _quota);
-            _inventoryValue = 0;
+        if (_player && _player->hasInventory()) {
+            int deposited = _player->depositItems();
+            _depositedValue += deposited;
+            _inventoryValue = _player->getInventoryVal();
+            CULog("Deposited %d, total: %d / %d", deposited, _depositedValue, _quota);
             if (_depositedValue >= _quota) {
                 _playerWon = true;
             }
@@ -600,6 +649,20 @@ void GameScene::preUpdate(float dt)
     if (_networkCtrl->isHost()) {
         if (_input.pressedPickup()) {
             hostCheckItemPickups();
+            bool pickedUpItem = hostCheckItemPickups();
+#ifdef CU_TOUCH_SCREEN
+            if (!pickedUpItem && _canDeposit && _player && _player->hasInventory()) {
+                int deposited = _player->depositItems();
+                _depositedValue += deposited;
+                _inventoryValue = _player->getInventoryVal();
+                CULog("Deposited %d, total: %d / %d", deposited, _depositedValue, _quota);
+                if (_depositedValue >= _quota) {
+                    _playerWon = true;
+                }
+            }
+#else
+            (void)pickedUpItem;
+#endif
             _input.resolvedPickup();
         }
         // spawn an enemy if host and need to spawn
@@ -929,22 +992,35 @@ void GameScene::handleMobileHUDInput(bool& pickupRequested, bool& depositRequest
 #endif
 }
 
-void GameScene::hostCheckItemPickups() {
+bool GameScene::hostCheckItemPickups() {
+    bool pickedUpItem = false;
     for (auto& item : _itemFact->current) {
         if (item->isRemoved()) continue;
         for (auto& playerObs : _playerFact->current) {
             float dist = item->getPosition().distance(playerObs->getPosition());
             if (dist <= ITEM_PICKUP_RADIUS) {
-                _inventoryValue += item->getValue();
+                if (!playerObs->addItem(item->getValue())) {
+                    if (_player && playerObs == _player) {
+                        CULog("Inventory full");
+                    }
+                    continue;
+                }
+                item->markRemoved(true);
+                // the carried item value now lives on the player until a later deposit call clears it
                 CULog("Picked up %s worth %d (total carrying: %d)",
-                    item->getItemType().c_str(), item->getValue(), _inventoryValue);
-                playerObs->addItem(item->getValue());
+                    item->getItemType().c_str(), item->getValue(), playerObs->getInventoryVal());
                 _networkCtrl->getPhysController()->removeSharedObstacle(item);
+                removeItemNode(item);
+                if (_player && playerObs == _player) {
+                    _inventoryValue = _player->getInventoryVal();
+                }
+                pickedUpItem = true;
                 break;
             }
         }
     }
     _itemFact->update();
+    return pickedUpItem;
 }
 
 //bool GameScene::hostDepositForPlayer(const std::shared_ptr<Player>& player) {
@@ -1125,6 +1201,9 @@ void GameScene::linkSceneToObs(const std::shared_ptr<physics2::Obstacle>& obj,
 
     node->setPosition(obj->getPosition() * PHYSICS_SCALE);
     _worldnode->addChild(node);
+    if (auto item = std::dynamic_pointer_cast<ItemObstacle>(obj)) {
+        _itemNodes.push_back({ item.get(), node });
+    }
 
     // Dynamic objects need constant updating
     if (obj->getBodyType() == b2_dynamicBody) {
@@ -1247,27 +1326,30 @@ void GameScene::beforeSolve(b2Contact* contact, const b2Manifold* oldManifold) {
     if (enemy && spell) {
         enemy->setHealth(enemy->getHealth() - spell->getDamage());
         // TODO implement freezing
+        if(spell -> getFroze()){
+            CULog("here");
+            enemy -> setFrozen(true);
+        }
         spell->markRemoved(true);
         if (enemy->getHealth()==0) enemy->markRemoved(true);
         CULog("spell and enemy collision: %d", enemy->getHealth());
         return;
     }
-    if(wall && player){
-        
+    if (wall && player){
         b2WorldManifold manifold;
-            contact->GetWorldManifold(&manifold);
+        contact->GetWorldManifold(&manifold);
 
-            b2Vec2 normal = manifold.normal;
+        b2Vec2 normal = manifold.normal;
 
-            b2Vec2 vel = player->getBody()->GetLinearVelocity();
+        b2Vec2 vel = player->getBody()->GetLinearVelocity();
 
-            float dot = vel.x * normal.x + vel.y * normal.y;
-            if (dot < 0) {
-                b2Vec2 newVel = vel - dot * normal;
-                player->getBody()->SetLinearVelocity(newVel);
-            }
+        float dot = vel.x * normal.x + vel.y * normal.y;
+        if (dot < 0) {
+            b2Vec2 newVel = vel - dot * normal;
+            player->getBody()->SetLinearVelocity(newVel);
+        }
     }
-    if(wall && enemy){
+    if (wall && enemy){
         //CULog("here wall and enemy");
         contact -> SetEnabled(false);
     }

@@ -7,6 +7,7 @@
 
 #include "EnemyFactory.h"
 #define PHYSICS_SCALE 100
+#define FROZEN_FRAMES 60
 
 using namespace std;
 using namespace cugl;
@@ -22,6 +23,8 @@ EnemyObstacle::EnemyObstacle(const cugl::Vec2& pos, float speed, int health, flo
     _range = range;
     _target = pos;
     _state = EnemyState::IDLE;
+    _frozen = false;
+    _frozenTimer = 0;
 }
 
 /**
@@ -134,6 +137,18 @@ std::unordered_set<std::shared_ptr<EnemyObstacle>> EnemyFactory::update(std::vec
 
     for (auto it = current.begin(); it != current.end(); ) {
         // Remove from set if removed from scene
+        if ((*it) -> isFroze()) {
+            (*it)->setLinearVelocity(Vec2::ZERO);
+            CULog("i am frozen af");
+            int i = (*it) -> getFrozenTimer() + 1;
+            (*it) -> setFrozenTimer(i);
+            if ((*it) -> getFrozenTimer() >= FROZEN_FRAMES) {
+                (*it) -> setFrozen(false);
+                (*it) -> setFrozenTimer(0);
+            }
+            it++;
+            continue;
+        }
         if ((*it)->isRemoved()) {
             remove.emplace(*it);
             it = current.erase(it);
@@ -152,10 +167,16 @@ std::unordered_set<std::shared_ptr<EnemyObstacle>> EnemyFactory::update(std::vec
             // if chasing
             if ((*it)->getState()==EnemyObstacle::EnemyState::CHASING) {
                 // Set velocity to go to target
-                Vec2 vel = (*it)->getTarget() - (*it)->getPosition();
-                vel.normalize();
-                vel *= (*it)->getSpeed();
-                (*it)->setLinearVelocity(vel);
+                Vec2 currentVel = (*it)->getLinearVelocity();
+
+                Vec2 desiredVel = (*it)->getTarget() - (*it)->getPosition();
+                desiredVel.normalize();
+                desiredVel *= (*it)->getSpeed();
+
+                float recovery = 0.1f;
+                Vec2 newVel = currentVel * (1 - recovery) + desiredVel * recovery;
+
+                (*it)->setLinearVelocity(newVel);
             }
         }
         it++;

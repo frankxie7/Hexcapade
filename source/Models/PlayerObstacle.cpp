@@ -12,6 +12,7 @@ PlayerObstacle::PlayerObstacle(Vec2 pos, string pid, cugl::Size s) {
     _pid = pid;
     _speed = 6;
     _health = 10;
+    _inventoryLimit = 4;
 }
 
 void PlayerObstacle::setVelocity(Vec2 v) {
@@ -19,5 +20,17 @@ void PlayerObstacle::setVelocity(Vec2 v) {
     setLinearVelocity(_velocity);
     if (!v.isZero()) {
         _angle = v.getNormalization();
+    }
+}
+
+void PlayerObstacle::setHealth(int h) {
+    _health = min(h, MAX_HEALTH);
+
+    if (_health <= 0) {
+        _health = 0;
+        _state = AnimationState::DEAD;
+    }
+    else if (_state == AnimationState::DEAD && _health > 0) {
+        _state = AnimationState::IDLE;
     }
 }
