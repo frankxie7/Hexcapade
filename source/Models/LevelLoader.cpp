@@ -38,7 +38,43 @@ bool LevelLoader::preload (const std::shared_ptr< JsonValue > &json) {
     // load the textures into _tiles
     _tileWidth = json->getInt("tilewidth");
     _tileHeight = json->getInt("tileheight");
+    auto imgPath = json->get("tilesets")->get(0)->getString("source");
+    int firstID = json->get("tilesets")->get(0)->getInt("firstgid");
+    // TODO: debug
+//    shared_ptr<graphics::Image> image = graphics::Image::allocWithFile(imgPath);
+//    auto tex = graphics::Texture::allocWithImage(image); // acc to spec this will work
+//    loadTilesFromImage(tex, firstID);
     
+    int mapHeight = json->getInt("height");
+    int mapWidth = json->getInt("width");
+    for (int i=0; i<mapHeight; i++) {
+        vector<queue<int>> v(mapWidth);
+        _flatTileMap.push_back(v);
+    }
+    // generate the flat map
+    for (auto layer : json->get("layers")->get(0)->get("layers")->children()) {
+        auto tiledData = layer->get("data")->asIntArray();
+        for (int row=0; row<mapHeight; row++){
+            for(int col=0; col<mapWidth; col++){
+                _flatTileMap.at(row).at(col).push(tiledData[row*mapWidth + col]);
+            }
+        }
+    }
+    // generate the spawn points
+    for (auto item_spawn : json->get("layers")->get(1)->get("layers")->get(0)->get("objects")->children()){
+        SpawnPoint sp = SpawnPoint(SpawnPoint::SpawnType::ITEM, item_spawn->getFloat("x"), item_spawn->getFloat("y"));
+        _spawnPoints.push_back(sp);
+    }
+    
+    auto pl_spawn = json->get("layers")->get(1)->get("layers")->get(1)->get("objects")->get(0);
+    SpawnPoint sp = SpawnPoint(SpawnPoint::SpawnType::PLAYER, pl_spawn->getFloat("x"), pl_spawn->getFloat("y"));
+    _spawnPoints.push_back(sp);
+    
+    for (auto enem_spawn : json->get("layers")->get(1)->get("layers")->get(2)->get("objects")->children()){
+        SpawnPoint sp = SpawnPoint(SpawnPoint::SpawnType::ENEMY, enem_spawn->getFloat("x"), enem_spawn->getFloat("y"));
+        _spawnPoints.push_back(sp);
+    }
+
     return true;
 }
 

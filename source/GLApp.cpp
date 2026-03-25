@@ -102,7 +102,7 @@ void GeometryApp::onStartup() {
     _loading.setSpriteBatch(_batch);
 
     // Queue up the other assets
-    _assets->loadAsync<LevelLoader>("easy","tiles/static_easy.tmj",nullptr);
+    _assets->loadAsync<LevelLoader>("easy","json/static_easy.json",nullptr);
     _loading.start();
 
     cugl::netcode::NetworkLayer::start(cugl::netcode::NetworkLayer::Log::DEVELOPER);

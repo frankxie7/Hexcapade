@@ -142,6 +142,8 @@ private:
     cugl::Color4 getFloorColorForTile(int x, int y) const;
     */
     int findNearestWalkableTileIndex(int startX, int startY) const;
+    
+    
 };
 
 #endif // __HEXCAPADE_MAP_H__

@@ -145,6 +145,7 @@ bool Map::generate(const Size& viewSize, const MapGenerationConfig& config, unsi
     _worldBounds = Rect(_origin.x, _origin.y, _gridWidth * _tileSize, _gridHeight * _tileSize);
     
     // FLAG: TILE GRID
+    // TODO: Serena inverted these on accident lmao
     for (int col = 0; col <_gridWidth * _tileSize; col++){
         std::vector<TileType> v(_gridHeight*_tileSize);
         _tileGrid.push_back(v);

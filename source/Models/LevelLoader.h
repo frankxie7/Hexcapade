@@ -11,6 +11,21 @@
 using namespace std;
 using namespace cugl;
 
+class SpawnPoint {
+public:
+    enum SpawnType : int {
+        PLAYER=0,
+        ENEMY=1,
+        ITEM=2
+    };
+    SpawnType _type;
+    Vec2 _spawnPoint;
+    SpawnPoint(SpawnType t, float x, float y){
+        _type = t;
+        _spawnPoint = Vec2(x, y);
+    }
+};
+
 class LevelLoader : public Asset {
     
 protected:
@@ -18,13 +33,14 @@ protected:
     Uint32 _tileWidth;
     Uint32 _tileHeight;
     vector<vector<queue<int>>> _flatTileMap;
+    vector<SpawnPoint> _spawnPoints;
     
 private:
     bool loadTilesFromImage(std::shared_ptr<graphics::Texture> img, int firstID);
 
 public:
-    LevelLoader();
-    ~LevelLoader();
+    LevelLoader() {}
+    ~LevelLoader() {}
     
     /**
      * Creates a loader with no source file.
@@ -55,6 +71,10 @@ public:
     virtual bool preload (const std::string& file);
     virtual bool preload (const std::shared_ptr< JsonValue > &json);
     
+#pragma mark Getters
+    map<int, std::shared_ptr<graphics::Texture>> getTiles() {return _tiles;}
+    vector<vector<queue<int>>> getFlatMap() {return _flatTileMap;}
+    vector<SpawnPoint> getSpawnPoints() {return _spawnPoints;}
 };
 
 #endif // !__TD_LEVEL_MODEL_H__
