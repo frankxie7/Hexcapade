@@ -189,9 +189,9 @@ bool GameScene::init(const std::shared_ptr<cugl::AssetManager> &assets)
 
     lastEnemySpawn = 0;
 
-    _map = std::make_shared<Map>();
-    _map->init(); // initialize with tiled data
-    _roomController.setMap(_map);
+    _map = std::make_shared<StaticMap>();
+    //_map->init(); // initialize with tiled data
+    //_roomController.setMap(_map);
     _runRevision = 0;
     _appliedRunRevision = -1;
     _mapSeed = 0;
@@ -224,9 +224,9 @@ bool GameScene::init(const std::shared_ptr<cugl::AssetManager> &assets)
     _spellFact = SpellFactory::alloc(_assets);
     _playerFact = PlayerFactory::alloc(_assets);
     _enemyFact = EnemyFactory::alloc(_assets);
-    _rectFact = RectFactory::alloc(_assets, _map->_tiledRoomPrefab);
+    _rectFact = RectFactory::alloc(_assets, _assets->get<LevelLoader>("easy")->getTiles());
     _itemFact = ItemFactory::alloc(_assets);
-    CULog("did tiled thing load: %d", _map->_tiledRoomPrefab==nullptr);
+   // CULog("did tiled thing load: %d", _map->_tiledRoomPrefab==nullptr);
 
     // IMPORTANT: SCALING MUST BE UNIFORM
     // This means that we cannot change the aspect ratio of the physics world
@@ -298,7 +298,7 @@ void GameScene::reset()
 
     _runRevision = std::max(1, _runRevision + 1);
     rebuildMapForRun();
-    _map -> populateObtacles(_networkCtrl, _rectFact, _rectFactId);
+    //_map -> populateObtacles(_networkCtrl, _rectFact, _rectFactId);
 //    if (_networkCtrl->isHost()) {
 //        _networkCtrl->startGame();
 //    }
@@ -327,28 +327,29 @@ void GameScene::loadGameplayConfig() {
 
 void GameScene::rebuildMapForRun() {
     if (!_map) {
-        _map = std::make_shared<Map>();
+        _map = std::make_shared<StaticMap>();
     }
 
-    if (!_map->generate(getSize(), _runConfig.map, _mapSeed)) {
-        CULog("map generation failed for run revision %d", _runRevision);
-        return;
-    }
-    if (_networkCtrl->isHost())
-        _map -> populateObtacles(_networkCtrl, _rectFact, _rectFactId);
-    auto n = _map -> draw2();
+//    if (!_map->generate(getSize(), _runConfig.map, _mapSeed)) {
+//        CULog("map generation failed for run revision %d", _runRevision);
+//        return;
+//    }
+    
+//    if (_networkCtrl->isHost())
+//        _map -> populateObtacles(_networkCtrl, _rectFact, _rectFactId);
+    auto n = _map -> generateMap(_networkCtrl, _rectFact, _rectFactId, _assets->get<LevelLoader>("easy"));
     n->setAnchor(Vec2::ANCHOR_BOTTOM_LEFT);
     n->setPosition(Vec2::ZERO);
     _worldnode -> addChild(n);
     
     
-    _roomController.setMap(_map);
+   // _roomController.setMap(_map);
     _appliedRunRevision = _runRevision;
-    auto mapNode = _map->draw();
-    mapNode->setAnchor(Vec2::ANCHOR_BOTTOM_LEFT);
-    mapNode->setPosition(Vec2::ZERO);
-
-    _worldnode->addChild(mapNode);
+//    auto mapNode = _map->draw();
+//    mapNode->setAnchor(Vec2::ANCHOR_BOTTOM_LEFT);
+//    mapNode->setPosition(Vec2::ZERO);
+//
+//    _worldnode->addChild(mapNode);
     
     _quota = std::max(1, _runConfig.quota);
     _depositPosition = _map->getPlayerSpawn();
@@ -364,7 +365,7 @@ void GameScene::rebuildMapForRun() {
 }
 
 void GameScene::spawnItemsFromMap() {
-    const std::vector<Vec2>& spawnPts = _roomController.getInitialItemSpawnPoints();
+    const std::vector<Vec2>& spawnPts = _map->getItemSpawnPoints();
     if (spawnPts.empty()) {
         CULog("ItemFactory: no item spawn points found on map");
         return;
@@ -422,11 +423,12 @@ void GameScene::updateCameraFollow() {
     camera->update();
 }
 
+//TODO: what does this do??
 Vec2 GameScene::resolvePlayerMapMove(const Vec2& startPos, const Vec2& velocity) const {
-    if (!_map) {
+    //if (!_map) {
         return startPos + velocity;
-    }
-    return _map->resolveSlideMove(startPos, velocity, 14.0f);
+    //}
+    //return _map->resolveSlideMove(startPos, velocity, 14.0f);
 }
 
 Vec2 GameScene::getHUDOffset() const {
@@ -1054,7 +1056,7 @@ void GameScene::drawDepositZone() {
 void GameScene::initNetwork(std::shared_ptr<NetworkController> n) {
     if (_networkCtrl!=nullptr) return;
     _networkCtrl = n;
-    _map->init();
+   // _map->init();
 }
 
 void GameScene::initMap() {

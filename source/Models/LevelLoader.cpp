@@ -15,8 +15,8 @@
 bool LevelLoader::loadTilesFromImage(std::shared_ptr<graphics::Texture> img, int firstID) {
     // iterate over image tile by tile
     int currID = firstID;
-    for (int x_start = 0; x_start < img->getWidth(); x_start+=_tileWidth) {
-        for (int y_start = img->getHeight() - _tileHeight; y_start >= 0; y_start-=_tileHeight) {
+    for (int y_start = img->getHeight() - _tileHeight; y_start >= 0; y_start-=_tileHeight) {
+        for (int x_start = 0; x_start < img->getWidth(); x_start+=_tileWidth) {
             auto tiletex = img->getSubTexture(x_start, y_start, _tileWidth, _tileHeight);
             _tiles.insert(pair<int, std::shared_ptr<graphics::Texture>>(currID, tiletex));
             currID++;

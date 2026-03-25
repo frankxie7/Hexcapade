@@ -26,9 +26,9 @@ RectObstacle::RectObstacle(const cugl::Vec2 pos, float w, float h) {
 pair<shared_ptr<physics2::Obstacle>, shared_ptr<scene2::SceneNode>> RectFactory::createObstacle(Vec2 pos, float w, float h, unsigned int t_gid) {
     auto obs = RectObstacle::alloc(pos, w, h);
     obs->setShared(true);
-    cugl::Rect r = cugl::Rect(0, 0, w, h);
+    cugl::Rect r = cugl::Rect(pos.x, pos.y, w, h);
     auto sprite = std::make_shared<cugl::scene2::PolygonNode>();
-    sprite->initWithTexturePoly(_tiledData->getTextureForGid(t_gid), r);
+    sprite->initWithTexturePoly(_tiledData.at(t_gid), r);
 
     return std::make_pair(obs, sprite);
 }

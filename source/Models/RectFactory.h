@@ -49,7 +49,7 @@ protected:
     /** Pointer to the AssetManager for texture access, etc. */
     std::shared_ptr<cugl::AssetManager> _assets;
     
-    std::shared_ptr<TiledRoomData> _tiledData;
+    std::map<int, std::shared_ptr<graphics::Texture>> _tiledData;
     /** Serializer for supporting parameters */
     LWSerializer _serializer;
     /** Deserializer for supporting parameters */
@@ -66,7 +66,7 @@ public:
     /**
      * Allocates a new instance of the factory using the given AssetManager.
      */
-    static std::shared_ptr<RectFactory> alloc(std::shared_ptr<AssetManager>& assets, std::shared_ptr<TiledRoomData>& tiles) {
+    static std::shared_ptr<RectFactory> alloc(std::shared_ptr<AssetManager>& assets, std::map<int, std::shared_ptr<graphics::Texture>> tiles) {
         auto f = std::make_shared<RectFactory>();
         f->init(assets, tiles);
         return f;
@@ -75,7 +75,7 @@ public:
     /**
      * Initializes empty factories using the given AssetManager.
      */
-    void init(std::shared_ptr<AssetManager>& assets, std::shared_ptr<TiledRoomData>& tiles) {
+    void init(std::shared_ptr<AssetManager>& assets, std::map<int, std::shared_ptr<graphics::Texture>> tiles) {
         _assets = assets;
         _tiledData = tiles;
 

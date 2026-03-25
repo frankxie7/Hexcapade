@@ -22,7 +22,7 @@
 #include "../Models/InputDisplay.h"
 #include <cstddef> 
 #include "../Models/GameplayConfig.h"
-#include "../Models/Map.h"
+#include "../Models/StaticMap.h"
 #include "../Models/ItemFactory.h"
 #include "../Controllers/CollisionController.h"
 #include "../Models/Player.h"
@@ -73,7 +73,7 @@ protected:
 
     std::shared_ptr<PlayerObstacle> _player;
     
-    std::shared_ptr<Map> _map;
+    std::shared_ptr<StaticMap> _map;
     RoomController _roomController;
     RunBalanceConfig _runConfig;
     cugl::Vec2 _cameraBottomLeft;
