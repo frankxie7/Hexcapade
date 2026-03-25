@@ -34,6 +34,8 @@ protected:
     Uint32 _tileHeight;
     vector<vector<queue<int>>> _flatTileMap;
     vector<SpawnPoint> _spawnPoints;
+    string _imgPath;
+    int _firstID;
     
 private:
     bool loadTilesFromImage(std::shared_ptr<graphics::Texture> img, int firstID);
@@ -69,7 +71,9 @@ public:
     }
     
     virtual bool preload (const std::string& file);
-    virtual bool preload (const std::shared_ptr< JsonValue > &json);
+    virtual bool preload (const std::shared_ptr< JsonValue > &json) override;
+    
+    virtual bool materialize() override;
     
 #pragma mark Getters
     map<int, std::shared_ptr<graphics::Texture>> getTiles() {return _tiles;}

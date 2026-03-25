@@ -38,12 +38,10 @@ bool LevelLoader::preload (const std::shared_ptr< JsonValue > &json) {
     // load the textures into _tiles
     _tileWidth = json->getInt("tilewidth");
     _tileHeight = json->getInt("tileheight");
-    auto imgPath = json->get("tilesets")->get(0)->getString("source");
-    int firstID = json->get("tilesets")->get(0)->getInt("firstgid");
+    _imgPath = json->get("tilesets")->get(0)->getString("source");
+    _firstID = json->get("tilesets")->get(0)->getInt("firstgid");
     // TODO: debug
-//    shared_ptr<graphics::Image> image = graphics::Image::allocWithFile(imgPath);
-//    auto tex = graphics::Texture::allocWithImage(image); // acc to spec this will work
-//    loadTilesFromImage(tex, firstID);
+    
     
     int mapHeight = json->getInt("height");
     int mapWidth = json->getInt("width");
@@ -75,6 +73,13 @@ bool LevelLoader::preload (const std::shared_ptr< JsonValue > &json) {
         _spawnPoints.push_back(sp);
     }
 
+    return true;
+}
+
+bool LevelLoader::materialize() {
+    shared_ptr<graphics::Image> image = graphics::Image::allocWithFile(_imgPath);
+    auto tex = graphics::Texture::allocWithImage(image); // acc to spec this will work
+    loadTilesFromImage(tex, _firstID);
     return true;
 }
 
