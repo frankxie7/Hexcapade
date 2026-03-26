@@ -27,7 +27,7 @@ public:
     const std::vector<cugl::Vec2>& getEnemySpawnPoints() const { return _enemySpawnPoints; }
     cugl::Vec2 getPlayerSpawn() const { return _playerSpawn; }
     
-    std::shared_ptr<cugl::scene2::SceneNode> generateMap(const std::shared_ptr<NetworkController> network, std::shared_ptr<RectFactory> rectFact,  Uint32 rectFactId, std::shared_ptr<LevelLoader> tileData);
+    void generateMap(const std::shared_ptr<NetworkController> network, std::shared_ptr<RectFactory> rectFact,  Uint32 rectFactId, std::shared_ptr<LevelLoader> tileData, std::shared_ptr<scene2::SceneNode> world);
     
     Rect getWorldBounds() {return _worldBounds;}
 

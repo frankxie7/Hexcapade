@@ -373,10 +373,10 @@ void GameScene::rebuildMapForRun() {
     
 //    if (_networkCtrl->isHost())
 //        _map -> populateObtacles(_networkCtrl, _rectFact, _rectFactId);
-    auto n = _map -> generateMap(_networkCtrl, _rectFact, _rectFactId, _assets->get<LevelLoader>("easy"));
-    n->setAnchor(Vec2::ANCHOR_BOTTOM_LEFT);
-    n->setPosition(Vec2::ZERO);
-    _worldnode -> addChild(n);
+    _map -> generateMap(_networkCtrl, _rectFact, _rectFactId, _assets->get<LevelLoader>("easy"), _worldnode);
+//    n->setAnchor(Vec2::ANCHOR_BOTTOM_LEFT);
+//    n->setPosition(Vec2::ZERO);
+   // _worldnode -> addChild(n);
     
     
    // _roomController.setMap(_map);

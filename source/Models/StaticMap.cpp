@@ -7,8 +7,8 @@
 #include "StaticMap.h"
 #define PHYSICS_SCALE 100
 
-std::shared_ptr<cugl::scene2::SceneNode> StaticMap::generateMap(std::shared_ptr<NetworkController> network, std::shared_ptr<RectFactory> rectFact, Uint32 rectFactId, std::shared_ptr<LevelLoader> tileData) {
-    auto world = scene2::SceneNode::alloc();
+void StaticMap::generateMap(std::shared_ptr<NetworkController> network, std::shared_ptr<RectFactory> rectFact, Uint32 rectFactId, std::shared_ptr<LevelLoader> tileData, std::shared_ptr<scene2::SceneNode> world) {
+    //auto world = scene2::SceneNode::alloc();
     
     _worldBounds = Rect(0, 0, tileData->getTileW() * tileData->getFlatMap().at(0).size(), tileData->getTileH() * tileData->getFlatMap().size());
     
@@ -22,29 +22,13 @@ std::shared_ptr<cugl::scene2::SceneNode> StaticMap::generateMap(std::shared_ptr<
             // floor
             int fid = q.front();
             q.pop();
-            if (fid !=0) {
-                Rect cell(0, 0, tileData->getTileW(), tileData->getTileH());
-                std::shared_ptr<cugl::graphics::Texture> texf = tileData->getTiles().at(fid);
-                auto sprite = std::make_shared<cugl::scene2::PolygonNode>();
-                sprite->initWithTexturePoly(texf, cell);
-                sprite->setAnchor(Vec2::ANCHOR_BOTTOM_LEFT);
-                sprite->setPosition(Vec2(px, py));
-                world -> addChild(sprite);
-            }
+            
             
             
             // floor deco
             int fdid = q.front();
             q.pop();
-            if (fdid!=0) {
-                Rect cellfd(0, 0, tileData->getTileW(), tileData->getTileH());
-                std::shared_ptr<cugl::graphics::Texture> texfd = tileData->getTiles().at(fdid);
-                auto spritefd = std::make_shared<cugl::scene2::PolygonNode>();
-                spritefd->initWithTexturePoly(texfd, cellfd);
-                spritefd->setAnchor(Vec2::ANCHOR_BOTTOM_LEFT);
-                spritefd->setPosition(Vec2(px, py));
-                world -> addChild(spritefd);
-            }
+            
             
             
             // walls 1
@@ -54,7 +38,6 @@ std::shared_ptr<cugl::scene2::SceneNode> StaticMap::generateMap(std::shared_ptr<
                 //std::shared_ptr<cugl::graphics::Texture> texw = tileData.getTiles().at(wid);
                 auto params = rectFact->serializeParams(cugl::Vec2(px, py) / PHYSICS_SCALE, tileData->getTileW(), tileData->getTileH(), wid);
                 auto pair = network->getPhysController()->addSharedObstacle(rectFactId, params);
-                //world->addChild(pair.second);
 
             }
             
@@ -65,7 +48,25 @@ std::shared_ptr<cugl::scene2::SceneNode> StaticMap::generateMap(std::shared_ptr<
                 //std::shared_ptr<cugl::graphics::Texture> texw = tileData.getTiles().at(wid);
                 auto params = rectFact->serializeParams(cugl::Vec2(px, py) / PHYSICS_SCALE, tileData->getTileW(), tileData->getTileH(), w2id);
                 auto pair = network->getPhysController()->addSharedObstacle(rectFactId, params);
-                //world->addChild(pair.second);
+            }
+            //render floors
+            if (fid !=0) {
+                Rect cell(0, 0, tileData->getTileW(), tileData->getTileH());
+                std::shared_ptr<cugl::graphics::Texture> texf = tileData->getTiles().at(fid);
+                auto sprite = std::make_shared<cugl::scene2::PolygonNode>();
+                sprite->initWithTexturePoly(texf, cell);
+                sprite->setAnchor(Vec2::ANCHOR_BOTTOM_LEFT);
+                sprite->setPosition(Vec2(px, py));
+                world -> addChild(sprite);
+            }
+            if (fdid!=0) {
+                Rect cellfd(0, 0, tileData->getTileW(), tileData->getTileH());
+                std::shared_ptr<cugl::graphics::Texture> texfd = tileData->getTiles().at(fdid);
+                auto spritefd = std::make_shared<cugl::scene2::PolygonNode>();
+                spritefd->initWithTexturePoly(texfd, cellfd);
+                spritefd->setAnchor(Vec2::ANCHOR_BOTTOM_LEFT);
+                spritefd->setPosition(Vec2(px, py));
+                world -> addChild(spritefd);
             }
             
             // deco
@@ -100,7 +101,7 @@ std::shared_ptr<cugl::scene2::SceneNode> StaticMap::generateMap(std::shared_ptr<
 
     }
     
-    return world;
+   // return world;
     
 }
 //std::shared_ptr<cugl::scene2::SceneNode> StaticMap::draw2(){

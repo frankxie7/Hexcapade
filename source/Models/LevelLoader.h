@@ -41,8 +41,8 @@ private:
     bool loadTilesFromImage(std::shared_ptr<graphics::Texture> img, int firstID);
 
 public:
-    LevelLoader() {}
-    ~LevelLoader() {}
+    LevelLoader();
+    ~LevelLoader();
     
     Uint32 getTileW() {return _tileWidth;}
     Uint32 getTileH() {return _tileHeight;}
