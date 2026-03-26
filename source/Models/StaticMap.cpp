@@ -10,10 +10,11 @@
 void StaticMap::generateMap(std::shared_ptr<NetworkController> network, std::shared_ptr<RectFactory> rectFact, Uint32 rectFactId, std::shared_ptr<LevelLoader> tileData, std::shared_ptr<scene2::SceneNode> world) {
     //auto world = scene2::SceneNode::alloc();
     
-    _worldBounds = Rect(0, 0, tileData->getTileW() * tileData->getFlatMap().at(0).size(), tileData->getTileH() * tileData->getFlatMap().size());
+    _worldBounds = Rect(0, 0, tileData->getFlatMap().at(0).size(), tileData->getFlatMap().size());
     
     // ORDER: floor (nodes), floor deco (nodes), walls 1 (obstacles), walls 2 (obstacles), deco (nodes)
     auto _origin = Vec2::ZERO;
+    CULog("tile map dimens: %d, %d", tileData->getFlatMap().size(), tileData->getFlatMap().at(0).size());
     for (int col = 0; col < tileData->getFlatMap().at(0).size(); col++){
         for (int row=tileData->getFlatMap().size()-1; row>=0; row--) {
             auto q =tileData->getFlatMap().at(row).at(col);
@@ -22,33 +23,6 @@ void StaticMap::generateMap(std::shared_ptr<NetworkController> network, std::sha
             // floor
             int fid = q.front();
             q.pop();
-            
-            
-            
-            // floor deco
-            int fdid = q.front();
-            q.pop();
-            
-            
-            
-            // walls 1
-            int wid = q.front();
-            q.pop();
-            if (wid != 0 && network->isHost()) {
-                //std::shared_ptr<cugl::graphics::Texture> texw = tileData.getTiles().at(wid);
-                auto params = rectFact->serializeParams(cugl::Vec2(px, py) / PHYSICS_SCALE, tileData->getTileW(), tileData->getTileH(), wid);
-                auto pair = network->getPhysController()->addSharedObstacle(rectFactId, params);
-
-            }
-            
-            // walls 2
-            int w2id = q.front();
-            q.pop();
-            if (w2id != 0 && network->isHost()) {
-                //std::shared_ptr<cugl::graphics::Texture> texw = tileData.getTiles().at(wid);
-                auto params = rectFact->serializeParams(cugl::Vec2(px, py) / PHYSICS_SCALE, tileData->getTileW(), tileData->getTileH(), w2id);
-                auto pair = network->getPhysController()->addSharedObstacle(rectFactId, params);
-            }
             //render floors
             if (fid !=0) {
                 Rect cell(0, 0, tileData->getTileW(), tileData->getTileH());
@@ -59,6 +33,10 @@ void StaticMap::generateMap(std::shared_ptr<NetworkController> network, std::sha
                 sprite->setPosition(Vec2(px, py));
                 world -> addChild(sprite);
             }
+            
+            // floor deco
+            int fdid = q.front();
+            q.pop();
             if (fdid!=0) {
                 Rect cellfd(0, 0, tileData->getTileW(), tileData->getTileH());
                 std::shared_ptr<cugl::graphics::Texture> texfd = tileData->getTiles().at(fdid);
@@ -67,6 +45,25 @@ void StaticMap::generateMap(std::shared_ptr<NetworkController> network, std::sha
                 spritefd->setAnchor(Vec2::ANCHOR_BOTTOM_LEFT);
                 spritefd->setPosition(Vec2(px, py));
                 world -> addChild(spritefd);
+            }
+            
+            // walls 1
+            int wid = q.front();
+            q.pop();
+            if (wid != 0 && network->isHost()) {
+                //std::shared_ptr<cugl::graphics::Texture> texw = tileData.getTiles().at(wid);
+                auto params = rectFact->serializeParams(cugl::Vec2(px, py) / PHYSICS_SCALE, tileData->getTileW(), tileData->getTileH(), wid);
+                auto pair = network->getPhysController()->addSharedObstacle(rectFactId, params);
+                
+            }
+            
+            // walls 2
+            int w2id = q.front();
+            q.pop();
+            if (w2id != 0 && network->isHost()) {
+                //std::shared_ptr<cugl::graphics::Texture> texw = tileData.getTiles().at(wid);
+                auto params = rectFact->serializeParams(cugl::Vec2(px, py) / PHYSICS_SCALE, tileData->getTileW(), tileData->getTileH(), w2id);
+                auto pair = network->getPhysController()->addSharedObstacle(rectFactId, params);
             }
             
             // deco
@@ -81,24 +78,24 @@ void StaticMap::generateMap(std::shared_ptr<NetworkController> network, std::sha
                 sprited->setPosition(Vec2(px, py));
                 world -> addChild(sprited);
             }
-            
         }
-        
-        // populate spawns
-        for (SpawnPoint sp : tileData->getSpawnPoints()) {
-            switch (sp._type) {
-                case SpawnPoint::SpawnType::PLAYER:
-                    _playerSpawn = Vec2(sp._spawnPoint.x, tileData->getTileH() * tileData->getFlatMap().size() - sp._spawnPoint.y);
-                    break;
-                case SpawnPoint::SpawnType::ENEMY:
-                    _enemySpawnPoints.push_back(Vec2(sp._spawnPoint.x, tileData->getTileH() * tileData->getFlatMap().size() - sp._spawnPoint.y));
-                    break;
-                case SpawnPoint::SpawnType::ITEM:
-                    _itemSpawnPoints.push_back(Vec2(sp._spawnPoint.x, tileData->getTileH() * tileData->getFlatMap().size() - sp._spawnPoint.y));
-                    break;
-            }
+    }
+    
+    CULog("populated tiles");
+    
+    // populate spawns
+    for (SpawnPoint sp : tileData->getSpawnPoints()) {
+        switch (sp._type) {
+            case SpawnPoint::SpawnType::PLAYER:
+                _playerSpawn = Vec2(sp._spawnPoint.x, tileData->getTileH() * tileData->getFlatMap().size() - sp._spawnPoint.y);
+                break;
+            case SpawnPoint::SpawnType::ENEMY:
+                _enemySpawnPoints.push_back(Vec2(sp._spawnPoint.x, tileData->getTileH() * tileData->getFlatMap().size() - sp._spawnPoint.y));
+                break;
+            case SpawnPoint::SpawnType::ITEM:
+                _itemSpawnPoints.push_back(Vec2(sp._spawnPoint.x, tileData->getTileH() * tileData->getFlatMap().size() - sp._spawnPoint.y));
+                break;
         }
-
     }
     
    // return world;
