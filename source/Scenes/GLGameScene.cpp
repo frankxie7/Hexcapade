@@ -28,6 +28,8 @@
 #include "../Models/GameplayConfigLoader.h"
 #include "../Models/Inventory.h"
 #include "../Models/SpellBook.h"
+#include "../Models/DepositEvent.h"
+#include "../Models/PickupEvent.h"
 
 // Lock the screen size to fixed height regardless of aspect ratio
 #define SCENE_HEIGHT 720
@@ -621,18 +623,15 @@ void GameScene::preUpdate(float dt)
     }
     handleMobileHUDInput(pickupRequested, depositRequested, dropIndex);
 
-    // EDIT host only for now
-    if (_networkCtrl->isHost() && depositRequested && _canDeposit)
-    {
-        if (_player && _player->hasInventory())
-        {
+    if (depositRequested && _canDeposit) {
+        if (_player && _player->hasInventory()) {
             int deposited = _player->depositItems();
-            _depositedValue += deposited;
-            _inventoryValue = _player->getInventoryVal();
-            CULog("Deposited %d, total: %d / %d", deposited, _depositedValue, _quota);
-            if (_depositedValue >= _quota)
-            {
-                _playerWon = true;
+            if (deposited > 0) {
+                _depositedValue += deposited;
+                _inventoryValue = _player->getInventoryVal();
+                _networkCtrl->pushOutEvent(DepositEvent::allocDepositEvent(deposited));
+                CULog("Deposited %d, total: %d / %d", deposited, _depositedValue, _quota);
+                if (_depositedValue >= _quota) _playerWon = true;
             }
         }
     }
@@ -717,28 +716,12 @@ void GameScene::preUpdate(float dt)
         _player->resolveSpell();
     }
 
-    if (_networkCtrl->isHost())
-    {
-        if (_input.pressedPickup())
-        {
-            bool pickedUpItem = hostCheckItemPickups();
-#ifdef CU_TOUCH_SCREEN
-            if (!pickedUpItem && _canDeposit && _player && _player->hasInventory())
-            {
-                int deposited = _player->depositItems();
-                _depositedValue += deposited;
-                _inventoryValue = _player->getInventoryVal();
-                CULog("Deposited %d, total: %d / %d", deposited, _depositedValue, _quota);
-                if (_depositedValue >= _quota)
-                {
-                    _playerWon = true;
-                }
-            }
-#else
-            (void)pickedUpItem;
-#endif
-            _input.resolvedPickup();
-        }
+    if (_input.pressedPickup()) {
+        _networkCtrl->pushOutEvent(PickupEvent::allocPickupEvent(_player->getPID()));
+        _input.resolvedPickup();
+    }
+
+    if (_networkCtrl->isHost()) {
         // spawn an enemy if host and need to spawn
         lastEnemySpawn += dt;
         if (lastEnemySpawn > 8)
@@ -812,8 +795,7 @@ void GameScene::fixedUpdate(Uint64 step)
     _networkCtrl->updateNet();
 
     // handle cast spell event
-    while (_networkCtrl->isInAvailable())
-    {
+    while (_networkCtrl->isInAvailable()) {
         auto e = _networkCtrl->popInEvent();
         if (auto cse = std::dynamic_pointer_cast<CastSpellEvent>(e))
         {
@@ -830,7 +812,12 @@ void GameScene::fixedUpdate(Uint64 step)
             CULog("DEPOSIT GOT");
             _depositedValue += de->getAmount();
         }
-        //        else if(auto cse = std::dynamic_pointer_cast<GameInitEvent>(e)){
+        else if (auto pre = std::dynamic_pointer_cast<PickupEvent>(e)) {
+            if (_networkCtrl->isHost()) {
+                hostCheckItemPickupForPlayer(pre->getPID());
+            }
+        }
+//        else if(auto cse = std::dynamic_pointer_cast<GameInitEvent>(e)){
         //            CULog("INIT EVENT GOT");
         //            processInitEvent(cse);
         //        }
@@ -1131,43 +1118,38 @@ void GameScene::handleMobileHUDInput(bool &pickupRequested, bool &depositRequest
 #endif
 }
 
-bool GameScene::hostCheckItemPickups()
-{
-    bool pickedUpItem = false;
-    for (auto &item : _itemFact->current)
-    {
-        if (item->isRemoved())
-            continue;
-        for (auto &playerObs : _playerFact->current)
-        {
-            float dist = item->getPosition().distance(playerObs->getPosition());
-            if (dist <= ITEM_PICKUP_RADIUS)
-            {
-                if (!playerObs->addItem(item->getItemType(), item->getValue()))
-                {
-                    if (_player && playerObs == _player)
-                    {
-                        CULog("Inventory full");
-                    }
-                    continue;
-                }
-                item->markRemoved(true);
-                // the carried item value now lives on the player until a later deposit call clears it
-                CULog("Picked up %s worth %d (total carrying: %d)",
-                      item->getItemType().c_str(), item->getValue(), playerObs->getInventoryVal());
-                _networkCtrl->getPhysController()->removeSharedObstacle(item);
-                removeItemNode(item);
-                if (_player && playerObs == _player)
-                {
-                    _inventoryValue = _player->getInventoryVal();
-                }
-                pickedUpItem = true;
-                break;
+bool GameScene::hostCheckItemPickupForPlayer(const std::string& pid) {
+    std::shared_ptr<PlayerObstacle> requestingPlayer = nullptr;
+    for (auto& p : _playerFact->current) {
+        if (p->getPID() == pid) {
+            requestingPlayer = p;
+            break;
+        }
+    }
+    if (!requestingPlayer) return false;
+
+    for (auto& item : _itemFact->current) {
+        if (item->isRemoved()) continue;
+        float dist = item->getPosition().distance(requestingPlayer->getPosition());
+        if (dist <= ITEM_PICKUP_RADIUS) {
+            if (!requestingPlayer->addItem(item->getItemType(), item->getValue())) {
+                CULog("Inventory full for player %s", pid.c_str());
+                continue;
             }
+            item->markRemoved(true);
+            CULog("Picked up %s worth %d (total carrying: %d)",
+                item->getItemType().c_str(), item->getValue(), requestingPlayer->getInventoryVal());
+            _networkCtrl->getPhysController()->removeSharedObstacle(item);
+            removeItemNode(item);
+            if (_player && requestingPlayer == _player) {
+                _inventoryValue = _player->getInventoryVal();
+            }
+            _itemFact->update();
+            return true;
         }
     }
     _itemFact->update();
-    return pickedUpItem;
+    return false;
 }
 
 // bool GameScene::hostDepositForPlayer(const std::shared_ptr<Player>& player) {
