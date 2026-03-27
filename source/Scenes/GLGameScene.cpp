@@ -1388,7 +1388,7 @@ void GameScene::processComboEvent(const std::shared_ptr<CastSpellEvent> &e)
 
 void GameScene::processEndEvent(const std::shared_ptr<EndGameEvent> &e)
 {
-    _playerWon = e->getWon();
+    _playerWon = e->getResult();
     _gameEnded = true;
 }
 
