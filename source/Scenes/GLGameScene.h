@@ -272,7 +272,7 @@ public:
 
 private:
     void processComboEvent(const std::shared_ptr<CastSpellEvent>& e);
-    void processInitEvent(const std::shared_ptr<GameInitEvent>& e);
+    void processEndEvent(const std::shared_ptr<EndGameEvent>& e);
 
     // this maps local HUD input into explicit pickup/drop/deposit requests
     void handleMobileHUDInput(bool& pickupRequested, bool& depositRequested, int& dropIndex);

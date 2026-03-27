@@ -41,12 +41,12 @@
 
 #define ITEM_PICKUP_RADIUS 0.5f
 
-
 using namespace cugl;
 using namespace std;
 using namespace cugl::graphics;
 
-namespace {
+namespace
+{
     constexpr size_t kPrototypeInventoryCapacity = 4;
     constexpr int kPrototypeQuota = 500;
     constexpr int kGuaranteedArtifacts = 1;
@@ -55,93 +55,98 @@ namespace {
     constexpr int kMaxAdditionalPrototypeItems = 40;
     constexpr float kEnemySpawnDelaySeconds = 15.0f;
 
-//    unsigned int chooseNonZeroSeed() {
-//        unsigned int seed = (unsigned int)std::random_device{}();
-//        return seed == 0 ? 1u : seed;
-//    }
+    //    unsigned int chooseNonZeroSeed() {
+    //        unsigned int seed = (unsigned int)std::random_device{}();
+    //        return seed == 0 ? 1u : seed;
+    //    }
 
-//std::shared_ptr<Item> makePrototypeItem(const std::string& id, int kind,
-//                                        const std::string& name, int value) {
-//    if (kind == 0) {
-//        return std::make_shared<Artifact>(
-//                                          id,
-//                                          name,
-//                                          value,
-//                                          Artifact::Effect::ARTIFACT_EFFECT
-//                                          );
-//    }
-//    
-//    return std::make_shared<SpellBook>(
-//                                       id,
-//                                       name,
-//                                       value,
-//                                       SpellBook::Spell::SPELL_EFFECT
-//                                       );
-//}
+    // std::shared_ptr<Item> makePrototypeItem(const std::string& id, int kind,
+    //                                         const std::string& name, int value) {
+    //     if (kind == 0) {
+    //         return std::make_shared<Artifact>(
+    //                                           id,
+    //                                           name,
+    //                                           value,
+    //                                           Artifact::Effect::ARTIFACT_EFFECT
+    //                                           );
+    //     }
+    //
+    //     return std::make_shared<SpellBook>(
+    //                                        id,
+    //                                        name,
+    //                                        value,
+    //                                        SpellBook::Spell::SPELL_EFFECT
+    //                                        );
+    // }
 
+    // item ids and texture stuff
+    // std::string getItemTextureKey(const std::shared_ptr<Item>& item) {
+    //    if (!item) {
+    //        return "";
+    //    }
+    //
+    //    const std::string& itemId = item->getId();
+    //    if (itemId.rfind("artifact_scroll", 0) == 0) {
+    //        return "artifact_scroll";
+    //    }
+    //    if (itemId.rfind("artifact_gem", 0) == 0) {
+    //        return "artifact_gem";
+    //    }
+    //    if (itemId.rfind("spellbook_fire", 0) == 0) {
+    //        return "spellbook_fire";
+    //    }
+    //    if (itemId.rfind("spellbook_freeze", 0) == 0) {
+    //        return "spellbook_freeze";
+    //    }
+    //    if (itemId.rfind("spellbook_heal", 0) == 0) {
+    //        return "spellbook_heal";
+    //    }
+    //
+    //    // keep one tiny fallback so older ids still show something readable.
+    //    if (item->getKind() == Item::Kind::ARTIFACT) {
+    //        return "artifact_scroll";
+    //    }
+    //    return "spellbook_fire";
+    //}
 
-// item ids and texture stuff
-//std::string getItemTextureKey(const std::shared_ptr<Item>& item) {
-//    if (!item) {
-//        return "";
-//    }
-//    
-//    const std::string& itemId = item->getId();
-//    if (itemId.rfind("artifact_scroll", 0) == 0) {
-//        return "artifact_scroll";
-//    }
-//    if (itemId.rfind("artifact_gem", 0) == 0) {
-//        return "artifact_gem";
-//    }
-//    if (itemId.rfind("spellbook_fire", 0) == 0) {
-//        return "spellbook_fire";
-//    }
-//    if (itemId.rfind("spellbook_freeze", 0) == 0) {
-//        return "spellbook_freeze";
-//    }
-//    if (itemId.rfind("spellbook_heal", 0) == 0) {
-//        return "spellbook_heal";
-//    }
-//    
-//    // keep one tiny fallback so older ids still show something readable.
-//    if (item->getKind() == Item::Kind::ARTIFACT) {
-//        return "artifact_scroll";
-//    }
-//    return "spellbook_fire";
-//}
+    const ItemCatalogEntryConfig *chooseWeight(const std::vector<ItemCatalogEntryConfig> &entries, const std::shared_ptr<cugl::Random> &random)
+    {
 
-const ItemCatalogEntryConfig* chooseWeight( const std::vector<ItemCatalogEntryConfig>& entries, const std::shared_ptr<cugl::Random>& random) {
-    
-    float totalWeight = 0.0f;
-    for (const auto& item : entries) {
-        totalWeight += item.weight;
-    }
-    
-    float roll = random->getClosedFloat(0.0f, totalWeight);
-    
-    for (const auto& item : entries) {
-        if ((roll -= item.weight) <= 0.0f) {
-            return &item;
+        float totalWeight = 0.0f;
+        for (const auto &item : entries)
+        {
+            totalWeight += item.weight;
         }
-    }
-    
-    return &entries.back();
-}
 
-std::string getCarriedItemName(const std::vector<ItemCatalogEntryConfig>& entries,
-                               const PlayerObstacle::CarriedItem& item) {
-    for (const auto& itemEntry : entries) {
-        if (itemEntry.textureAsset == item.itemType || itemEntry.id == item.itemType) {
-            return itemEntry.name;
+        float roll = random->getClosedFloat(0.0f, totalWeight);
+
+        for (const auto &item : entries)
+        {
+            if ((roll -= item.weight) <= 0.0f)
+            {
+                return &item;
+            }
         }
+
+        return &entries.back();
     }
-    return item.itemType;
-}
+
+    std::string getCarriedItemName(const std::vector<ItemCatalogEntryConfig> &entries,
+                                   const PlayerObstacle::CarriedItem &item)
+    {
+        for (const auto &itemEntry : entries)
+        {
+            if (itemEntry.textureAsset == item.itemType || itemEntry.id == item.itemType)
+            {
+                return itemEntry.name;
+            }
+        }
+        return item.itemType;
+    }
 }
 
 #pragma mark -
 #pragma mark Level Layout
-
 
 /**
  * Processes the start of a collision
@@ -152,8 +157,9 @@ std::string getCarriedItemName(const std::vector<ItemCatalogEntryConfig>& entrie
  *
  * @param  contact  The two bodies that collided
  */
-void GameScene::beginContact(b2Contact* contact){
-    //CULog("made contact");
+void GameScene::beginContact(b2Contact *contact)
+{
+    // CULog("made contact");
 }
 
 #pragma mark -
@@ -195,11 +201,11 @@ bool GameScene::init(const std::shared_ptr<cugl::AssetManager> &assets)
     _input.init(
         _constants->get("input"),
         cugl::Rect(0, 0, display.width, display.height),
-        [this](const cugl::Vec2& screenCoords) -> cugl::Vec2 {
+        [this](const cugl::Vec2 &screenCoords) -> cugl::Vec2
+        {
             cugl::Vec3 world = screenToWorldCoords(screenCoords);
             return cugl::Vec2(world.x, world.y);
-        }
-    );
+        });
     _input.setInventoryPanelOpen(false);
     _inputDisplay = make_shared<InputDisplay>(&_input, _constants->get("input"));
 
@@ -219,10 +225,12 @@ bool GameScene::init(const std::shared_ptr<cugl::AssetManager> &assets)
     _playerWon = false;
     _gameEnded = false;
 
-    try {
+    try
+    {
         _font = assets->get<Font>("OpenSans");
     }
-    catch (...) {
+    catch (...)
+    {
         _font = nullptr;
     }
 
@@ -231,49 +239,45 @@ bool GameScene::init(const std::shared_ptr<cugl::AssetManager> &assets)
     _depositRadius = 42.0f;
     _depositPosition = Vec2::ZERO;
     _inventoryPanelOpen = false;
-    
+
     //_mapSeed = chooseNonZeroSeed();
     _runRevision = 1;
-    
-    
 
     _spellFact = SpellFactory::alloc(_assets);
     _playerFact = PlayerFactory::alloc(_assets);
     _enemyFact = EnemyFactory::alloc(_assets);
     _rectFact = RectFactory::alloc(_assets, _map->_tiledRoomPrefab);
     _itemFact = ItemFactory::alloc(_assets);
-    CULog("did tiled thing load: %d", _map->_tiledRoomPrefab==nullptr);
+    CULog("did tiled thing load: %d", _map->_tiledRoomPrefab == nullptr);
 
     // IMPORTANT: SCALING MUST BE UNIFORM
     // This means that we cannot change the aspect ratio of the physics world
     // Shift to center if a bad fit
     Size dimen = getSize();
     //_scale = dimen.width == SCENE_WIDTH ? dimen.width / rect.size.width : dimen.height / rect.size.height;
-    //Vec2 offset((dimen.width - SCENE_WIDTH) / 2.0f, (dimen.height - SCENE_HEIGHT) / 2.0f);
+    // Vec2 offset((dimen.width - SCENE_WIDTH) / 2.0f, (dimen.height - SCENE_HEIGHT) / 2.0f);
     Vec2 offset = Vec2::ZERO;
 
     // Create the scene graph
     _worldnode = scene2::SceneNode::alloc();
     _worldnode->setAnchor(Vec2::ANCHOR_BOTTOM_LEFT);
     _worldnode->setPosition(offset);
-    
 
     addChild(_worldnode);
 
-    _world = physics2::distrib::NetWorld::alloc(Rect(0, 0, dimen.width * 1000 , SCENE_HEIGHT * 1000), Vec2::ZERO);
-    _world -> activateCollisionCallbacks(true);
-    _world -> activateFilterCallbacks(false);
-    _world -> activateDestructionCallbacks(true);
+    _world = physics2::distrib::NetWorld::alloc(Rect(0, 0, dimen.width * 1000, SCENE_HEIGHT * 1000), Vec2::ZERO);
+    _world->activateCollisionCallbacks(true);
+    _world->activateFilterCallbacks(false);
+    _world->activateDestructionCallbacks(true);
     //_world->onBeginContact = [this](b2Contact* contact) {
     //        beginContact(contact);
     //    };
-    _world->beforeSolve = [this](b2Contact* contact, const b2Manifold* oldManifold) {
+    _world->beforeSolve = [this](b2Contact *contact, const b2Manifold *oldManifold)
+    {
         beforeSolve(contact, oldManifold);
-        };
+    };
     _world->update(1);
-    
-    
-    
+
     _networkCtrl = nullptr;
     setActive(false);
     return true;
@@ -307,8 +311,10 @@ void GameScene::reset()
     //         player->getInventory()->clear();
     //     }
     // }
-    for (auto& playerObs : _playerFact->current) {
-        if (playerObs) {
+    for (auto &playerObs : _playerFact->current)
+    {
+        if (playerObs)
+        {
             playerObs->clearInventory();
         }
     }
@@ -321,8 +327,9 @@ void GameScene::reset()
 
     _runRevision = std::max(1, _runRevision + 1);
     rebuildMapForRun();
-    _map -> populateObtacles(_networkCtrl, _rectFact, _rectFactId);
-    if (_networkCtrl->isHost()) {
+    _map->populateObtacles(_networkCtrl, _rectFact, _rectFactId);
+    if (_networkCtrl->isHost())
+    {
         _networkCtrl->startGame();
     }
 }
@@ -330,36 +337,44 @@ void GameScene::reset()
 #pragma mark -
 #pragma mark Inventory
 
-void GameScene::addItem(int value) {
+void GameScene::addItem(int value)
+{
     // GA: itemnet old scene-local carry-value path kept only as a migration
     // bridge for any remaining call sites while Inventory becomes authoritative.
     _inventoryValue += value;
 }
 
-int GameScene::getInventoryValue() const {
-    //if (!_player || !_player->getInventory()) {
-    //    return _inventoryValue;
-    //}
-    //return _player->getInventory()->getCarriedValue();
-    // return 1;
-    
-    if (_player) {
+int GameScene::getInventoryValue() const
+{
+    // if (!_player || !_player->getInventory()) {
+    //     return _inventoryValue;
+    // }
+    // return _player->getInventory()->getCarriedValue();
+    //  return 1;
+
+    if (_player)
+    {
         return _player->getInventoryVal();
     }
     return _inventoryValue;
 }
 
-void GameScene::removeItemNode(const std::shared_ptr<ItemObstacle>& item) {
-    if (!item) {
+void GameScene::removeItemNode(const std::shared_ptr<ItemObstacle> &item)
+{
+    if (!item)
+    {
         return;
     }
 
-    for (auto it = _itemNodes.begin(); it != _itemNodes.end(); ++it) {
-        if (it->first != item.get()) {
+    for (auto it = _itemNodes.begin(); it != _itemNodes.end(); ++it)
+    {
+        if (it->first != item.get())
+        {
             continue;
         }
 
-        if (it->second) {
+        if (it->second)
+        {
             it->second->removeFromParent();
         }
         _itemNodes.erase(it);
@@ -367,26 +382,29 @@ void GameScene::removeItemNode(const std::shared_ptr<ItemObstacle>& item) {
     }
 }
 
-void GameScene::loadGameplayConfig() {
+void GameScene::loadGameplayConfig()
+{
     _runConfig = hexcapade::gameplayconfig::loadRunBalanceConfigFromAssets();
 }
 
-void GameScene::rebuildMapForRun() {
-    if (!_map) {
+void GameScene::rebuildMapForRun()
+{
+    if (!_map)
+    {
         _map = std::make_shared<Map>();
     }
 
-    if (!_map->generate(getSize(), _runConfig.map, _mapSeed)) {
+    if (!_map->generate(getSize(), _runConfig.map, _mapSeed))
+    {
         CULog("map generation failed for run revision %d", _runRevision);
         return;
     }
-    _map -> populateObtacles(_networkCtrl, _rectFact, _rectFactId);
-    auto n = _map -> draw2();
+    _map->populateObtacles(_networkCtrl, _rectFact, _rectFactId);
+    auto n = _map->draw2();
     n->setAnchor(Vec2::ANCHOR_BOTTOM_LEFT);
     n->setPosition(Vec2::ZERO);
-    _worldnode -> addChild(n);
-    
-    
+    _worldnode->addChild(n);
+
     _roomController.setMap(_map);
     _appliedRunRevision = _runRevision;
     auto mapNode = _map->draw();
@@ -394,36 +412,42 @@ void GameScene::rebuildMapForRun() {
     mapNode->setPosition(Vec2::ZERO);
 
     _worldnode->addChild(mapNode);
-    
+
     _quota = std::max(1, _runConfig.quota);
     _depositPosition = _map->getPlayerSpawn();
 
-    if (_networkCtrl && _networkCtrl->isHost()) {
+    if (_networkCtrl && _networkCtrl->isHost())
+    {
         spawnItemsFromMap();
     }
-    //updateItemPickupState();
-    //updateDepositState();
-    if(_player){
+    // updateItemPickupState();
+    // updateDepositState();
+    if (_player)
+    {
         updateCameraFollow();
     }
 }
 
-void GameScene::spawnItemsFromMap() {
-    const std::vector<Vec2>& spawnPts = _roomController.getInitialItemSpawnPoints();
-    if (spawnPts.empty()) {
+void GameScene::spawnItemsFromMap()
+{
+    const std::vector<Vec2> &spawnPts = _roomController.getInitialItemSpawnPoints();
+    if (spawnPts.empty())
+    {
         CULog("ItemFactory: no item spawn points found on map");
         return;
     }
 
-    const std::vector<ItemCatalogEntryConfig>& entries = _runConfig.item.entries;
-    for (const Vec2& worldPt : spawnPts) {
+    const std::vector<ItemCatalogEntryConfig> &entries = _runConfig.item.entries;
+    for (const Vec2 &worldPt : spawnPts)
+    {
         Vec2 physPos = worldPt / PHYSICS_SCALE;
-        const ItemCatalogEntryConfig* item = chooseWeight(entries, _random);
+        const ItemCatalogEntryConfig *item = chooseWeight(entries, _random);
 
         int itemValue = 60;
         std::string itemType = "artifact_scroll";
-        
-        if (item) {
+
+        if (item)
+        {
             itemValue = std::max(1, item->value);
             itemType = item->textureAsset.empty() ? item->id : item->textureAsset;
         }
@@ -434,14 +458,17 @@ void GameScene::spawnItemsFromMap() {
     CULog("ItemFactory: spawned %zu items", spawnPts.size());
 }
 
-void GameScene::updateCameraFollow() {
+void GameScene::updateCameraFollow()
+{
     std::shared_ptr<Camera> camera = this->getCamera();
-    if (!camera) {
+    if (!camera)
+    {
         _cameraBottomLeft = Vec2::ZERO;
         return;
     }
 
-    if (!_map) {
+    if (!_map)
+    {
         _cameraBottomLeft = Vec2::ZERO;
         Vec3 cameraPos = camera->getPosition();
         cameraPos.x = this->getSize().width * 0.5f;
@@ -451,7 +478,7 @@ void GameScene::updateCameraFollow() {
         return;
     }
 
-    const Rect& world = _map->getWorldBounds();
+    const Rect &world = _map->getWorldBounds();
     Size view = this->getSize();
     float halfW = view.width * 0.5f;
     float halfH = view.height * 0.5f;
@@ -461,10 +488,12 @@ void GameScene::updateCameraFollow() {
     float minCenterY = world.origin.y + halfH;
     float maxCenterY = world.getMaxY() - halfH;
 
-    if (maxCenterX < minCenterX) {
+    if (maxCenterX < minCenterX)
+    {
         minCenterX = maxCenterX = world.getMidX();
     }
-    if (maxCenterY < minCenterY) {
+    if (maxCenterY < minCenterY)
+    {
         minCenterY = maxCenterY = world.getMidY();
     }
     float cx = std::clamp(_player->getPosition().x * PHYSICS_SCALE, minCenterX, maxCenterX);
@@ -472,21 +501,24 @@ void GameScene::updateCameraFollow() {
     _cameraBottomLeft = Vec2(cx - halfW, cy - halfH);
 
     Vec3 cameraPos = camera->getPosition();
-    
+
     cameraPos.x = cx;
     cameraPos.y = cy;
     camera->setPosition(cameraPos);
     camera->update();
 }
 
-Vec2 GameScene::resolvePlayerMapMove(const Vec2& startPos, const Vec2& velocity) const {
-    if (!_map) {
+Vec2 GameScene::resolvePlayerMapMove(const Vec2 &startPos, const Vec2 &velocity) const
+{
+    if (!_map)
+    {
         return startPos + velocity;
     }
     return _map->resolveSlideMove(startPos, velocity, 14.0f);
 }
 
-Vec2 GameScene::getHUDOffset() const {
+Vec2 GameScene::getHUDOffset() const
+{
     return _cameraBottomLeft;
 }
 
@@ -514,26 +546,30 @@ Vec2 GameScene::getHUDOffset() const {
  */
 void GameScene::preUpdate(float dt)
 {
-    if(_timer > 0){
+    if (_timer > 0)
+    {
         _timer -= 1;
     }
-    if (_timer==0) {
-        _gameEnded=true;
+    if (_timer == 0)
+    {
+        _gameEnded = true;
         bool won = _quota <= _depositedValue;
         _playerWon = won;
         _networkCtrl->pushOutEvent(EndGameEvent::allocEndGameEvent(won));
         return;
     }
-    
+
     _input.update(dt);
-    
-    if (_input.pressedReset()) {
+
+    if (_input.pressedReset())
+    {
         reset();
         _input.resolvedReset();
         return;
     }
 
-    if (_gameEnded) {
+    if (_gameEnded)
+    {
         return;
     }
 
@@ -541,12 +577,12 @@ void GameScene::preUpdate(float dt)
     cugl::Vec2 input = _input.getMove();
     cugl::Vec2 velocity = input * _player->getSpeed();
     _player->setVelocity(velocity);
-    Vec2 pos = _player -> getPosition();
-    //CULog("body active: %d", _player->isAwake());
-    //CULog("actual vel: %f %f", _player->getLinearVelocity().x, _player->getLinearVelocity().y);
+    Vec2 pos = _player->getPosition();
+    // CULog("body active: %d", _player->isAwake());
+    // CULog("actual vel: %f %f", _player->getLinearVelocity().x, _player->getLinearVelocity().y);
     _player->setAniState(_input.showAim() ? PlayerObstacle::AnimationState::CASTING : PlayerObstacle::AnimationState::IDLE);
     cugl::Vec2 playerScreenPos = _player->getPosition() * PHYSICS_SCALE;
-    //CULog("Pos: %.2f %.2f", playerScreenPos.x, playerScreenPos.y);
+    // CULog("Pos: %.2f %.2f", playerScreenPos.x, playerScreenPos.y);
 
     updateCameraFollow();
     Vec2 offset = getHUDOffset();
@@ -554,98 +590,112 @@ void GameScene::preUpdate(float dt)
     _inputDisplay->setUIOffset(offset);
     _inputDisplay->update(playerScreenPos);
 
-//    if (_player->getHealth() <= 0) {
-//        _playerLost = true;
-//    }
-//    if ((_playerLost || _playerWon) && _networkCtrl->isHost()) {
-//        _networkCtrl->endGame(_playerWon); // RN DOES NOTHING
-//    }
+    //    if (_player->getHealth() <= 0) {
+    //        _playerLost = true;
+    //    }
+    //    if ((_playerLost || _playerWon) && _networkCtrl->isHost()) {
+    //        _networkCtrl->endGame(_playerWon); // RN DOES NOTHING
+    //    }
 
-    //updateItemPickupState();
-    //updateDepositState();
+    // updateItemPickupState();
+    // updateDepositState();
     _input.setInventoryPanelOpen(_inventoryPanelOpen);
 
     bool pickupRequested = false;
     bool depositRequested = false;
     int dropIndex = -1;
 
-    //if (_input.pressedDrop()) {
-    //    std::shared_ptr<Inventory> inventory = _player->getInventory();
-     //   if (inventory && !inventory->isEmpty()) {
-     //       dropIndex = (int)inventory->getCount() - 1;
-     //   }
-      //  _input.resolvedDrop();
-   // }
+    // if (_input.pressedDrop()) {
+    //     std::shared_ptr<Inventory> inventory = _player->getInventory();
+    //    if (inventory && !inventory->isEmpty()) {
+    //        dropIndex = (int)inventory->getCount() - 1;
+    //    }
+    //   _input.resolvedDrop();
+    // }
     _canDeposit = playerScreenPos.distance(_depositPosition) <= _depositRadius;
 
-    if (_input.pressedDeposit()) {
+    if (_input.pressedDeposit())
+    {
         depositRequested = true;
         _input.resolvedDeposit();
     }
     handleMobileHUDInput(pickupRequested, depositRequested, dropIndex);
 
     // EDIT host only for now
-    if (_networkCtrl->isHost() && depositRequested && _canDeposit) {
-        if (_player && _player->hasInventory()) {
+    if (_networkCtrl->isHost() && depositRequested && _canDeposit)
+    {
+        if (_player && _player->hasInventory())
+        {
             int deposited = _player->depositItems();
             _depositedValue += deposited;
             _inventoryValue = _player->getInventoryVal();
             CULog("Deposited %d, total: %d / %d", deposited, _depositedValue, _quota);
-            if (_depositedValue >= _quota) {
+            if (_depositedValue >= _quota)
+            {
                 _playerWon = true;
             }
         }
     }
 
-    //bool hasNetwork = _networkCtrl && _networkCtrl->hasNetwork();
-   // if (!hasNetwork || _ishost) {
-//        if (pickupRequested) {
-//            pickupNearbyItem();
-//        }
-//        if (dropIndex >= 0) {
-//            dropInventoryIndex((size_t)dropIndex);
-//        }
-//        if (depositRequested) {
-//            depositAtDropoff();
-//        }
-   // }
+    // bool hasNetwork = _networkCtrl && _networkCtrl->hasNetwork();
+    // if (!hasNetwork || _ishost) {
+    //        if (pickupRequested) {
+    //            pickupNearbyItem();
+    //        }
+    //        if (dropIndex >= 0) {
+    //            dropInventoryIndex((size_t)dropIndex);
+    //        }
+    //        if (depositRequested) {
+    //            depositAtDropoff();
+    //        }
+    // }
 
     // Spellcasting
-    if (_input.getGesture() != SpellType::NONE) {
+    if (_input.getGesture() != SpellType::NONE)
+    {
         _player->setSpell(_input.getGesture());
-        //CULog("Set spell! %d", _player->getSpell());
+        // CULog("Set spell! %d", _player->getSpell());
     }
 
     Vec2 angle = _input.getSpellAngle();
-    if (angle.isZero()) {
+    if (angle.isZero())
+    {
         angle = _player->getDirection();
     }
-    if (_input.shouldReleaseSpell()) {
+    if (_input.shouldReleaseSpell())
+    {
         CULog("Release spell--------------------------------------------------------");
         // CULog("Pos: %.2f %.2f", playerScreenPos.x, playerScreenPos.y);
-        //spells.spawnSpell(_player->getSpellId(), _player->getSpell(), playerScreenPos, angle);
+        // spells.spawnSpell(_player->getSpellId(), _player->getSpell(), playerScreenPos, angle);
         // Spawn spell, make host owner of object
-        
+
         CULog("Spell type: %d", _player->getSpell());
         SpellType t = SpellType::NONE;
 
         // check for possible combos - serena implemented
-        for (auto p : _playerFact->current) {
-            if (_player->getPosition().distance(p->getPosition()) < COMBO_RADIUS && p->getSpell() != SpellType::NONE && p->getPID() != _player->getPID()) {
+        for (auto p : _playerFact->current)
+        {
+            if (_player->getPosition().distance(p->getPosition()) < COMBO_RADIUS && p->getSpell() != SpellType::NONE && p->getPID() != _player->getPID())
+            {
                 // calc combo spell + send combo event
-                if (_player->getSpell() == SpellType::FIREBALL) {
-                    if (p->getSpell() == SpellType::FIREBALL) {
+                if (_player->getSpell() == SpellType::FIREBALL)
+                {
+                    if (p->getSpell() == SpellType::FIREBALL)
+                    {
                         t = SpellType::COMBO_FIREBALL;
                     }
                 }
-                else if (_player->getSpell() == SpellType::FREEZE) {
-                    if (p->getSpell() == SpellType::FREEZE) {
+                else if (_player->getSpell() == SpellType::FREEZE)
+                {
+                    if (p->getSpell() == SpellType::FREEZE)
+                    {
                         t = SpellType::COMBO_FREEZE;
                     }
                 }
 
                 // Spell is combo-ed!
-                if (t != SpellType::NONE) {
+                if (t != SpellType::NONE)
+                {
                     _networkCtrl->pushOutEvent(CastSpellEvent::allocCastSpellEvent(_player->getPID(), p->getPID(), t));
                     break;
                 }
@@ -653,12 +703,13 @@ void GameScene::preUpdate(float dt)
         }
 
         // Not a combo, use base spell
-        if (t == SpellType::NONE) {
+        if (t == SpellType::NONE)
+        {
             t = _player->getSpell();
         }
 
         CULog("Casting spell type: %d", t);
-        auto params = _spellFact->serializeParams(playerScreenPos/PHYSICS_SCALE, angle*2, t, _networkCtrl->getShortUID());
+        auto params = _spellFact->serializeParams(playerScreenPos / PHYSICS_SCALE, angle * 2, t, _networkCtrl->getShortUID());
         auto pair = _networkCtrl->getPhysController()->addSharedObstacle(_spellFactId, params);
         _networkCtrl->getPhysController()->releaseObs(pair.first);
 
@@ -666,16 +717,20 @@ void GameScene::preUpdate(float dt)
         _player->resolveSpell();
     }
 
-    if (_networkCtrl->isHost()) {
-        if (_input.pressedPickup()) {
+    if (_networkCtrl->isHost())
+    {
+        if (_input.pressedPickup())
+        {
             bool pickedUpItem = hostCheckItemPickups();
 #ifdef CU_TOUCH_SCREEN
-            if (!pickedUpItem && _canDeposit && _player && _player->hasInventory()) {
+            if (!pickedUpItem && _canDeposit && _player && _player->hasInventory())
+            {
                 int deposited = _player->depositItems();
                 _depositedValue += deposited;
                 _inventoryValue = _player->getInventoryVal();
                 CULog("Deposited %d, total: %d / %d", deposited, _depositedValue, _quota);
-                if (_depositedValue >= _quota) {
+                if (_depositedValue >= _quota)
+                {
                     _playerWon = true;
                 }
             }
@@ -686,14 +741,15 @@ void GameScene::preUpdate(float dt)
         }
         // spawn an enemy if host and need to spawn
         lastEnemySpawn += dt;
-        if (lastEnemySpawn > 8) {
+        if (lastEnemySpawn > 8)
+        {
             lastEnemySpawn = 0;
             //_enemy->spawnEnemy(getSize() / 2, 4);
-            
-            
-            auto spawns = _map -> getEnemySpawnPoints();
-            std::uint64_t rand = _random -> getClosedUint64(0, spawns.size());
-            if (!spawns.empty()) {
+
+            auto spawns = _map->getEnemySpawnPoints();
+            std::uint64_t rand = _random->getClosedUint64(0, spawns.size());
+            if (!spawns.empty())
+            {
                 std::uint64_t index = rand % spawns.size();
                 Vec2 pos = spawns[index];
 
@@ -704,17 +760,20 @@ void GameScene::preUpdate(float dt)
 
         // Change to be all player positions
         std::vector<Vec2> player_pos;
-        for (auto p : _playerFact->current) {
+        for (auto p : _playerFact->current)
+        {
             player_pos.push_back(p->getPosition());
         }
         auto toRemove = _enemyFact->update(player_pos);
-        for (auto en : toRemove) {
+        for (auto en : toRemove)
+        {
             _networkCtrl->getPhysController()->removeSharedObstacle(en);
         }
 
         // Remove spells that have gone out of range
         auto spellRemove = _spellFact->update();
-        for (auto spell : spellRemove) {
+        for (auto spell : spellRemove)
+        {
             _networkCtrl->getPhysController()->removeSharedObstacle(spell);
             CULog("Remove spell: %d", spell->isRemoved());
         }
@@ -751,18 +810,30 @@ void GameScene::fixedUpdate(Uint64 step)
 {
     // First process incoming events
     _networkCtrl->updateNet();
-    
+
     // handle cast spell event
-    if(_networkCtrl->isInAvailable()){
+    while (_networkCtrl->isInAvailable())
+    {
         auto e = _networkCtrl->popInEvent();
-        if(auto cse = std::dynamic_pointer_cast<CastSpellEvent>(e)){
+        if (auto cse = std::dynamic_pointer_cast<CastSpellEvent>(e))
+        {
             CULog("COMBO SPELL GOT");
             processComboEvent(cse);
         }
-//        else if(auto cse = std::dynamic_pointer_cast<GameInitEvent>(e)){
-//            CULog("INIT EVENT GOT");
-//            processInitEvent(cse);
-//        }
+        else if (auto cse = std::dynamic_pointer_cast<EndGameEvent>(e))
+        {
+            CULog("END GAME GOT");
+            processEndEvent(cse);
+        }
+        else if (auto de = std::dynamic_pointer_cast<DepositEvent>(e))
+        {
+            CULog("DEPOSIT GOT");
+            _depositedValue += de->getAmount();
+        }
+        //        else if(auto cse = std::dynamic_pointer_cast<GameInitEvent>(e)){
+        //            CULog("INIT EVENT GOT");
+        //            processInitEvent(cse);
+        //        }
     }
 
     _world->update(step / 1000000.0f);
@@ -804,20 +875,17 @@ void GameScene::postUpdate(float remain)
  */
 void GameScene::render()
 {
-    
+
     Scene2::render();
     _batch->setPerspective(getCamera()->getCombined());
     _batch->begin();
-//    if (_map) {
-//        _map->draw(_batch);
-//    }
+    //    if (_map) {
+    //        _map->draw(_batch);
+    //    }
     drawDepositZone();
     renderHUD();
     _inputDisplay->draw(_batch);
     _batch->end();
-    
-    
-
 }
 
 void GameScene::renderHUD()
@@ -862,7 +930,6 @@ void GameScene::renderHUD()
     float healthY = screenSize.height - barH - margin;
     drawBox(healthX + hudOffset.x, healthY + hudOffset.y, healthW, barH, boxColor);
 
-
     Rect actionButton = _input.getActionButtonBounds();
     drawBox(actionButton.origin.x + hudOffset.x, actionButton.origin.y + hudOffset.y,
             actionButton.size.width, actionButton.size.height, boxColor);
@@ -870,34 +937,36 @@ void GameScene::renderHUD()
     float timerX = 20;
     float timerY = screenSize.height - barH - margin;
     drawBox(timerX + hudOffset.x, timerY + hudOffset.y, barW, barH, boxColor);
-    
+
     // individual slots under inventory
     float slotHeight = 48;
     size_t slotCount = _player->getInventoryLimit();
     size_t rowCount = _player->getInventory().size();
-    if (rowCount < slotCount) {
+    if (rowCount < slotCount)
+    {
         rowCount += 1;
     }
 
     float slotY = quotaY - slotHeight;
-        for (size_t slotIndex = 0; slotIndex < rowCount; ++slotIndex) {
-            drawBox(quotaX + hudOffset.x, slotY + hudOffset.y, barW, slotHeight, Color4(72, 120, 124, 220));
-            slotY -= slotHeight + 2;
-        }
+    for (size_t slotIndex = 0; slotIndex < rowCount; ++slotIndex)
+    {
+        drawBox(quotaX + hudOffset.x, slotY + hudOffset.y, barW, slotHeight, Color4(72, 120, 124, 220));
+        slotY -= slotHeight + 2;
+    }
 
     if (_font)
     {
         _batch->setColor(Color4::WHITE);
 
-        //std::shared_ptr<Inventory> inventory = _player ? _player->getInventory() : nullptr;
-        //size_t itemCount = inventory ? inventory->getCount() : 0;
-        //size_t inventoryCapacity = inventory ? inventory->getCapacity() : kPrototypeInventoryCapacity;
-        //std::shared_ptr<TextLayout> invLabel = TextLayout::allocWithText(
-        //    "inventory: " + std::to_string(itemCount) + "/" + std::to_string(inventoryCapacity), _font);
-        //invLabel->layout();
-       // Affine2 invTrans;
-        //invTrans.translate(inventoryHeader.origin.x + 10 + hudOffset.x, inventoryHeader.origin.y + 12 + //hudOffset.y);
-       // _batch->drawText(invLabel, invTrans);
+        // std::shared_ptr<Inventory> inventory = _player ? _player->getInventory() : nullptr;
+        // size_t itemCount = inventory ? inventory->getCount() : 0;
+        // size_t inventoryCapacity = inventory ? inventory->getCapacity() : kPrototypeInventoryCapacity;
+        // std::shared_ptr<TextLayout> invLabel = TextLayout::allocWithText(
+        //     "inventory: " + std::to_string(itemCount) + "/" + std::to_string(inventoryCapacity), _font);
+        // invLabel->layout();
+        // Affine2 invTrans;
+        // invTrans.translate(inventoryHeader.origin.x + 10 + hudOffset.x, inventoryHeader.origin.y + 12 + //hudOffset.y);
+        // _batch->drawText(invLabel, invTrans);
 
         std::shared_ptr<TextLayout> quotaLabel = TextLayout::allocWithText(
             "Current Deposit: " + std::to_string(_depositedValue) + " / " + std::to_string(_quota), _font);
@@ -913,44 +982,51 @@ void GameScene::renderHUD()
         healthTrans.translate(healthX + 10 + hudOffset.x, healthY + 12 + hudOffset.y);
         _batch->drawText(healthLabel, healthTrans);
         std::shared_ptr<TextLayout> timerLabel = TextLayout::allocWithText(
-                    "Time Remaining: " + std::to_string(_timer/60), _font);
+            "Time Remaining: " + std::to_string(_timer / 60), _font);
         timerLabel->layout();
         Affine2 timerTrans;
-        timerTrans.translate(timerX + 10 + hudOffset.x, timerY + 12 + hudOffset.y );
+        timerTrans.translate(timerX + 10 + hudOffset.x, timerY + 12 + hudOffset.y);
         _batch->drawText(timerLabel, timerTrans);
 
-        if (_player) {
+        if (_player)
+        {
             // show the carried item slots under the deposit box so players can see limit
-            const auto& carriedItems = _player->getInventory();
+            const auto &carriedItems = _player->getInventory();
             size_t slotCount = _player->getInventoryLimit();
             size_t rowCount = carriedItems.size();
-            if (rowCount < slotCount) {
+            if (rowCount < slotCount)
+            {
                 rowCount += 1;
             }
             float rowY = quotaY - slotHeight;
 
-            for (size_t rowIndex = 0; rowIndex < rowCount; ++rowIndex) {
+            for (size_t rowIndex = 0; rowIndex < rowCount; ++rowIndex)
+            {
                 Rect slotRect(quotaX + hudOffset.x, rowY + hudOffset.y, barW, slotHeight);
                 std::string rowText;
                 float textX = slotRect.origin.x + 14;
 
-                if (rowIndex < carriedItems.size()) {
-                    const auto& carriedItem = carriedItems[rowIndex];
+                if (rowIndex < carriedItems.size())
+                {
+                    const auto &carriedItem = carriedItems[rowIndex];
                     auto texture = _assets->get<graphics::Texture>(carriedItem.itemType);
-                    if (texture) {
-                        //items were getting stretched out in inventory so fixing to row
+                    if (texture)
+                    {
+                        // items were getting stretched out in inventory so fixing to row
                         float iconHeight = slotHeight - 10;
                         float iconWidth = iconHeight * texture->getWidth() / texture->getHeight();
                         _batch->draw(texture, Color4::WHITE, Rect(quotaX + 6 + hudOffset.x, rowY + (slotHeight - iconHeight) / 2 + hudOffset.y, iconWidth, iconHeight));
                         textX = quotaX + 6 + hudOffset.x + iconWidth + 10;
                     }
                     rowText = getCarriedItemName(_runConfig.item.entries, carriedItem) + " " + std::to_string(carriedItem.value);
-                } else {
+                }
+                else
+                {
                     size_t remainingCount = slotCount - carriedItems.size();
                     rowText = std::to_string(remainingCount) + (remainingCount == 1 ? " Slot Remaining" : " Slots Remaining");
                 }
 
-        // std::string pickupText = "move close to item";
+                // std::string pickupText = "move close to item";
 #ifdef CU_TOUCH_SCREEN
 //        if (_canPickupItem) {
 //            if (inventory && !inventory->canAddItem()) {
@@ -962,19 +1038,19 @@ void GameScene::renderHUD()
 //            pickupText = "deposit at origin";
 //        }
 #else
-       // if (_canPickupItem) {
-        //    pickupText = _pickupPrompt;
-      //  } else if (_canDeposit && inventory && !inventory->isEmpty()) {
-       //     pickupText = "press f to deposit carried items";
-       // } else if (inventory && !inventory->isEmpty()) {
-        //    pickupText = "e pickup  q drop  f deposit";
-       // }
+                // if (_canPickupItem) {
+                //    pickupText = _pickupPrompt;
+                //  } else if (_canDeposit && inventory && !inventory->isEmpty()) {
+                //     pickupText = "press f to deposit carried items";
+                // } else if (inventory && !inventory->isEmpty()) {
+                //    pickupText = "e pickup  q drop  f deposit";
+                // }
 #endif
-        // std::shared_ptr<TextLayout> pickupLabel = TextLayout::allocWithText(pickupText, _font);
-        // pickupLabel->layout();
-        // Affine2 pickupTrans;
-        // pickupTrans.translate(actionButton.origin.x + 10 + hudOffset.x, actionButton.origin.y + 12 + hudOffset.y);
-       // _batch->drawText(pickupLabel, pickupTrans);
+                // std::shared_ptr<TextLayout> pickupLabel = TextLayout::allocWithText(pickupText, _font);
+                // pickupLabel->layout();
+                // Affine2 pickupTrans;
+                // pickupTrans.translate(actionButton.origin.x + 10 + hudOffset.x, actionButton.origin.y + 12 + hudOffset.y);
+                // _batch->drawText(pickupLabel, pickupTrans);
 
 #ifdef CU_TOUCH_SCREEN
 //        if (_inventoryPanelOpen && inventory) {
@@ -1018,7 +1094,8 @@ void GameScene::renderHUD()
     }
 }
 
-void GameScene::handleMobileHUDInput(bool& pickupRequested, bool& depositRequested, int& dropIndex) {
+void GameScene::handleMobileHUDInput(bool &pickupRequested, bool &depositRequested, int &dropIndex)
+{
 #ifdef CU_TOUCH_SCREEN
 //    if (_input.pressedInventoryToggle()) {
 //        _inventoryPanelOpen = !_inventoryPanelOpen;
@@ -1046,22 +1123,30 @@ void GameScene::handleMobileHUDInput(bool& pickupRequested, bool& depositRequest
 //        }
 //    }
 #else
-    if (_input.pressedInventoryToggle()) {
+    if (_input.pressedInventoryToggle())
+    {
         _inventoryPanelOpen = !_inventoryPanelOpen;
         _input.resolvedInventoryToggle();
     }
 #endif
 }
 
-bool GameScene::hostCheckItemPickups() {
+bool GameScene::hostCheckItemPickups()
+{
     bool pickedUpItem = false;
-    for (auto& item : _itemFact->current) {
-        if (item->isRemoved()) continue;
-        for (auto& playerObs : _playerFact->current) {
+    for (auto &item : _itemFact->current)
+    {
+        if (item->isRemoved())
+            continue;
+        for (auto &playerObs : _playerFact->current)
+        {
             float dist = item->getPosition().distance(playerObs->getPosition());
-            if (dist <= ITEM_PICKUP_RADIUS) {
-                if (!playerObs->addItem(item->getItemType(), item->getValue())) {
-                    if (_player && playerObs == _player) {
+            if (dist <= ITEM_PICKUP_RADIUS)
+            {
+                if (!playerObs->addItem(item->getItemType(), item->getValue()))
+                {
+                    if (_player && playerObs == _player)
+                    {
                         CULog("Inventory full");
                     }
                     continue;
@@ -1069,10 +1154,11 @@ bool GameScene::hostCheckItemPickups() {
                 item->markRemoved(true);
                 // the carried item value now lives on the player until a later deposit call clears it
                 CULog("Picked up %s worth %d (total carrying: %d)",
-                    item->getItemType().c_str(), item->getValue(), playerObs->getInventoryVal());
+                      item->getItemType().c_str(), item->getValue(), playerObs->getInventoryVal());
                 _networkCtrl->getPhysController()->removeSharedObstacle(item);
                 removeItemNode(item);
-                if (_player && playerObs == _player) {
+                if (_player && playerObs == _player)
+                {
                     _inventoryValue = _player->getInventoryVal();
                 }
                 pickedUpItem = true;
@@ -1084,99 +1170,101 @@ bool GameScene::hostCheckItemPickups() {
     return pickedUpItem;
 }
 
-//bool GameScene::hostDepositForPlayer(const std::shared_ptr<Player>& player) {
-//    // Host-authoritative deposit. The host checks deposit-zone overlap and then
-//    // moves carried value into the shared team quota total.
-//    if (!player) {
-//        return false;
-//    }
+// bool GameScene::hostDepositForPlayer(const std::shared_ptr<Player>& player) {
+//     // Host-authoritative deposit. The host checks deposit-zone overlap and then
+//     // moves carried value into the shared team quota total.
+//     if (!player) {
+//         return false;
+//     }
 //
-//    if (!_collisions.resolvePlayerItem(player, _depositPosition, _depositRadius)) {
-//        return false;
-//    }
+//     if (!_collisions.resolvePlayerItem(player, _depositPosition, _depositRadius)) {
+//         return false;
+//     }
 //
-//    std::shared_ptr<Inventory> inventory = player->getInventory();
-//    if (!inventory || inventory->isEmpty()) {
-//        return false;
-//    }
+//     std::shared_ptr<Inventory> inventory = player->getInventory();
+//     if (!inventory || inventory->isEmpty()) {
+//         return false;
+//     }
 //
-//    _depositedValue += inventory->depositAllItems();
-//    if (_depositedValue >= _quota) {
-//        _playerWon = true;
-//    }
+//     _depositedValue += inventory->depositAllItems();
+//     if (_depositedValue >= _quota) {
+//         _playerWon = true;
+//     }
 //
-//    if (player == _player) {
-//        _inventoryValue = inventory->getCarriedValue();
-//        updateDepositState();
-//    }
-//    return true;
-//}
+//     if (player == _player) {
+//         _inventoryValue = inventory->getCarriedValue();
+//         updateDepositState();
+//     }
+//     return true;
+// }
 //
-//void GameScene::applyInventorySnapshotToPlayer(const std::shared_ptr<Player>& player,
-//                                               const std::vector<HostInventoryItemData>& items) {
-//    if (!player) {
-//        return;
-//    }
+// void GameScene::applyInventorySnapshotToPlayer(const std::shared_ptr<Player>& player,
+//                                                const std::vector<HostInventoryItemData>& items) {
+//     if (!player) {
+//         return;
+//     }
 //
-//    if (!player->getInventory()) {
-//        player->setInventory(std::make_shared<Inventory>(kPrototypeInventoryCapacity));
-//    }
+//     if (!player->getInventory()) {
+//         player->setInventory(std::make_shared<Inventory>(kPrototypeInventoryCapacity));
+//     }
 //
-//    std::shared_ptr<Inventory> inventory = player->getInventory();
-//    inventory->clear();
-//    for (const HostInventoryItemData& item : items) {
-//        inventory->addItem(makePrototypeItem(item.id, item.kind, item.name, item.value));
-//    }
-//}
+//     std::shared_ptr<Inventory> inventory = player->getInventory();
+//     inventory->clear();
+//     for (const HostInventoryItemData& item : items) {
+//         inventory->addItem(makePrototypeItem(item.id, item.kind, item.name, item.value));
+//     }
+// }
 
-//int GameScene::getInventoryPanelIndexAt(const Vec2& tapPos) const {
-//    Rect panel = _input.getInventoryPanelBounds();
-//    if (!panel.contains(tapPos)) {
-//        return -1;
-//    }
+// int GameScene::getInventoryPanelIndexAt(const Vec2& tapPos) const {
+//     Rect panel = _input.getInventoryPanelBounds();
+//     if (!panel.contains(tapPos)) {
+//         return -1;
+//     }
 //
-//    std::shared_ptr<Inventory> inventory = _player ? _player->getInventory() : nullptr;
-//    if (!inventory || inventory->isEmpty()) {
-//        return -1;
-//    }
+//     std::shared_ptr<Inventory> inventory = _player ? _player->getInventory() : nullptr;
+//     if (!inventory || inventory->isEmpty()) {
+//         return -1;
+//     }
 //
-//    float rowH = panel.size.height / 4.0f;
-//    float fromTop = panel.getMaxY() - tapPos.y;
-//    int index = (int)(fromTop / rowH);
-//    if (index < 0 || index >= (int)inventory->getCount()) {
-//        return -1;
-//    }
-//    return index;
-//}
+//     float rowH = panel.size.height / 4.0f;
+//     float fromTop = panel.getMaxY() - tapPos.y;
+//     int index = (int)(fromTop / rowH);
+//     if (index < 0 || index >= (int)inventory->getCount()) {
+//         return -1;
+//     }
+//     return index;
+// }
 //
-//void GameScene::updateDepositState() {
-//    _canDeposit = _collisions.resolvePlayerItem(_player, _depositPosition, _depositRadius);
-//}
+// void GameScene::updateDepositState() {
+//     _canDeposit = _collisions.resolvePlayerItem(_player, _depositPosition, _depositRadius);
+// }
 //
-//void GameScene::tryDropItem() {
-//    if (!_input.pressedDrop()) {
-//        return;
-//    }
-//    _input.resolvedDrop();
+// void GameScene::tryDropItem() {
+//     if (!_input.pressedDrop()) {
+//         return;
+//     }
+//     _input.resolvedDrop();
 //
-//    std::shared_ptr<Inventory> inventory = _player->getInventory();
-//    if (!inventory || inventory->isEmpty()) {
-//        return;
-//    }
+//     std::shared_ptr<Inventory> inventory = _player->getInventory();
+//     if (!inventory || inventory->isEmpty()) {
+//         return;
+//     }
 //
-//    dropInventoryIndex(inventory->getCount() - 1);
-//}
+//     dropInventoryIndex(inventory->getCount() - 1);
+// }
 
-//void GameScene::tryDepositItems() {
-//    if (!_input.pressedDeposit()) {
-//        return;
-//    }
-//    _input.resolvedDeposit();
-//    depositAtDropoff();
-//}
+// void GameScene::tryDepositItems() {
+//     if (!_input.pressedDeposit()) {
+//         return;
+//     }
+//     _input.resolvedDeposit();
+//     depositAtDropoff();
+// }
 
-void GameScene::drawDepositZone() {
-    if (!_map || _appliedRunRevision <= 0) {
+void GameScene::drawDepositZone()
+{
+    if (!_map || _appliedRunRevision <= 0)
+    {
         return;
     }
 
@@ -1190,34 +1278,39 @@ void GameScene::drawDepositZone() {
     _batch->fill(zone);
 }
 
-void GameScene::initNetwork(std::shared_ptr<NetworkController> n) {
-    if (_networkCtrl!=nullptr) return;
+void GameScene::initNetwork(std::shared_ptr<NetworkController> n)
+{
+    if (_networkCtrl != nullptr)
+        return;
     _networkCtrl = n;
     _map->init();
 }
 
-void GameScene::initMap() {
-    if (_networkCtrl->getRandSeed()==0) return; // no randSeed
-    if (_mapSeed==_networkCtrl->getRandSeed()) return; // already init
+void GameScene::initMap()
+{
+    if (_networkCtrl->getRandSeed() == 0)
+        return; // no randSeed
+    if (_mapSeed == _networkCtrl->getRandSeed())
+        return; // already init
     // initialize physics here, since this should be called post HANDSHAKE
-    std::function<void(const std::shared_ptr<physics2::Obstacle>&, const std::shared_ptr<scene2::SceneNode>&)> linkSceneToObsFunc = [=, this](const std::shared_ptr<physics2::Obstacle>& obs, const std::shared_ptr<scene2::SceneNode>& node) {
+    std::function<void(const std::shared_ptr<physics2::Obstacle> &, const std::shared_ptr<scene2::SceneNode> &)> linkSceneToObsFunc = [=, this](const std::shared_ptr<physics2::Obstacle> &obs, const std::shared_ptr<scene2::SceneNode> &node)
+    {
         this->linkSceneToObs(obs, node);
-        };
-    
+    };
+
     _networkCtrl->enablePhysics(_world, linkSceneToObsFunc);
     _spellFactId = _networkCtrl->getPhysController()->attachFactory(_spellFact);
     _playerFactId = _networkCtrl->getPhysController()->attachFactory(_playerFact);
     _enemyFactId = _networkCtrl->getPhysController()->attachFactory(_enemyFact);
     _rectFactId = _networkCtrl->getPhysController()->attachFactory(_rectFact);
     _itemFactId = _networkCtrl->getPhysController()->attachFactory(_itemFact);
-    _mapSeed= _networkCtrl->getRandSeed();
+    _mapSeed = _networkCtrl->getRandSeed();
     CULog("set map seed to : %d", _mapSeed);
-    
-    if (_mapSeed != 0) {
+
+    if (_mapSeed != 0)
+    {
         rebuildMapForRun();
-        
     }
-    
 }
 
 void GameScene::setActive(bool value)
@@ -1228,15 +1321,14 @@ void GameScene::setActive(bool value)
         if (value)
         {
             _input.activate();
-            
-    
-            auto params = _playerFact->serializeParams(_map -> getPlayerSpawn() / PHYSICS_SCALE, std::to_string(_networkCtrl->getShortUID()));
+
+            auto params = _playerFact->serializeParams(_map->getPlayerSpawn() / PHYSICS_SCALE, std::to_string(_networkCtrl->getShortUID()));
             auto pair = _networkCtrl->getPhysController()->addSharedObstacle(_playerFactId, params);
 
             // set _player to the correct object
             _networkCtrl->getPhysController()->acquireObs(pair.first, 0);
             _player = _playerFact->getPlayerByPID(std::to_string(_networkCtrl->getShortUID()));
-            
+
             CULog("GameScene setActive: hasNetwork=%d isHost=%d",
                   _networkCtrl->hasNetwork(), _networkCtrl->isHost());
         }
@@ -1247,35 +1339,40 @@ void GameScene::setActive(bool value)
     }
 }
 
-
-
-void GameScene::addInitObstacle(const std::shared_ptr<physics2::Obstacle>& obj,
-    const std::shared_ptr<scene2::SceneNode>& node) {
+void GameScene::addInitObstacle(const std::shared_ptr<physics2::Obstacle> &obj,
+                                const std::shared_ptr<scene2::SceneNode> &node)
+{
     _world->initObstacle(obj);
-    if (_networkCtrl->isHost()) {
-        _world->getOwnedObstacles().insert({ obj,0 });
+    if (_networkCtrl->isHost())
+    {
+        _world->getOwnedObstacles().insert({obj, 0});
     }
     linkSceneToObs(obj, node);
 }
 
-void GameScene::linkSceneToObs(const std::shared_ptr<physics2::Obstacle>& obj,
-    const std::shared_ptr<scene2::SceneNode>& node) {
+void GameScene::linkSceneToObs(const std::shared_ptr<physics2::Obstacle> &obj,
+                               const std::shared_ptr<scene2::SceneNode> &node)
+{
 
     node->setPosition(obj->getPosition() * PHYSICS_SCALE);
     _worldnode->addChild(node);
-    if (auto item = std::dynamic_pointer_cast<ItemObstacle>(obj)) {
-        _itemNodes.push_back({ item.get(), node });
+    if (auto item = std::dynamic_pointer_cast<ItemObstacle>(obj))
+    {
+        _itemNodes.push_back({item.get(), node});
     }
 
     // Dynamic objects need constant updating
-    if (obj->getBodyType() == b2_dynamicBody) {
-        scene2::SceneNode* weak = node.get(); // No need for smart pointer in callback
-        
+    if (obj->getBodyType() == b2_dynamicBody)
+    {
+        scene2::SceneNode *weak = node.get(); // No need for smart pointer in callback
+
         // i do not know how else to check if it is a player...
 
-        if (typeid(*obj) == typeid(PlayerObstacle)) {
+        if (typeid(*obj) == typeid(PlayerObstacle))
+        {
             std::shared_ptr<Player> p_node = std::dynamic_pointer_cast<Player>(node);
-            obj->setListener([=, this](physics2::Obstacle* obs) {
+            obj->setListener([=, this](physics2::Obstacle *obs)
+                             {
                 PlayerObstacle* p = dynamic_cast<PlayerObstacle*>(obs);
                 p_node->updateAnimationState(p->getState());
                 float leftover = Application::get()->getFixedRemainder() / 1000000.f;
@@ -1283,32 +1380,40 @@ void GameScene::linkSceneToObs(const std::shared_ptr<physics2::Obstacle>& obj,
                 float angle = obs->getAngle() + leftover * obs->getAngularVelocity();
                 p_node->setPosition(pos * PHYSICS_SCALE);
                 p_node->setAngle(angle);
-                p_node->setVelocity(p->getLinearVelocity() * PHYSICS_SCALE);
-            });
-            
-        } else {
-            obj->setListener([=, this](physics2::Obstacle* obs) {
+                p_node->setVelocity(p->getLinearVelocity() * PHYSICS_SCALE); });
+        }
+        else
+        {
+            obj->setListener([=, this](physics2::Obstacle *obs)
+                             {
                 float leftover = Application::get()->getFixedRemainder() / 1000000.f;
                 Vec2 pos = obs->getPosition() + leftover * obs->getLinearVelocity();
                 float angle = obs->getAngle() + leftover * obs->getAngularVelocity();
                 weak->setPosition(pos * PHYSICS_SCALE);
-                weak->setAngle(angle);
-            });
+                weak->setAngle(angle); });
         }
     }
 }
 
-void GameScene::processComboEvent(const std::shared_ptr<CastSpellEvent>& e) {
-    if (e->getP2() == _player->getPID()) {
+void GameScene::processComboEvent(const std::shared_ptr<CastSpellEvent> &e)
+{
+    if (e->getP2() == _player->getPID())
+    {
         _input.resolveSpell();
         _player->resolveSpell();
     }
 }
 
-//void GameScene::processInitEvent(const std::shared_ptr<GameInitEvent>& e) {
-//    _mapSeed = e->getSeed();
-//    rebuildMapForRun();
-//}
+void GameScene::processEndEvent(const std::shared_ptr<EndGameEvent> &e)
+{
+    _playerWon = e->getWon();
+    _gameEnded = true;
+}
+
+// void GameScene::processInitEvent(const std::shared_ptr<GameInitEvent>& e) {
+//     _mapSeed = e->getSeed();
+//     rebuildMapForRun();
+// }
 
 /**
  * Handles any modifications necessary before collision resolution
@@ -1320,64 +1425,81 @@ void GameScene::processComboEvent(const std::shared_ptr<CastSpellEvent>& e) {
  * @param  contact  	The two bodies that collided
  * @param  oldManfold  	The collision manifold before contact
  */
-void GameScene::beforeSolve(b2Contact* contact, const b2Manifold* oldManifold) {
-    b2Body* body1 = contact->GetFixtureA()->GetBody();
-    b2Body* body2 = contact->GetFixtureB()->GetBody();
+void GameScene::beforeSolve(b2Contact *contact, const b2Manifold *oldManifold)
+{
+    b2Body *body1 = contact->GetFixtureA()->GetBody();
+    b2Body *body2 = contact->GetFixtureB()->GetBody();
 
-    physics2::Obstacle* obs1 = reinterpret_cast<physics2::Obstacle*>(body1->GetUserData().pointer);
-    physics2::Obstacle* obs2 = reinterpret_cast<physics2::Obstacle*>(body2->GetUserData().pointer);
+    physics2::Obstacle *obs1 = reinterpret_cast<physics2::Obstacle *>(body1->GetUserData().pointer);
+    physics2::Obstacle *obs2 = reinterpret_cast<physics2::Obstacle *>(body2->GetUserData().pointer);
 
-    if (obs1->isRemoved() || obs2->isRemoved()) {
+    if (obs1->isRemoved() || obs2->isRemoved())
+    {
         return;
     }
 
-    SpellObstacle* spell = nullptr;
-    PlayerObstacle* player = nullptr;
-    EnemyObstacle* enemy = nullptr;
-    RectObstacle* wall = nullptr;
+    SpellObstacle *spell = nullptr;
+    PlayerObstacle *player = nullptr;
+    EnemyObstacle *enemy = nullptr;
+    RectObstacle *wall = nullptr;
 
     // Get types of the 2 obstacles; only care about collisions between different types of obstacles
-    if (typeid(*obs1) == typeid(SpellObstacle)) {
-        spell = reinterpret_cast<SpellObstacle*> (obs1);
+    if (typeid(*obs1) == typeid(SpellObstacle))
+    {
+        spell = reinterpret_cast<SpellObstacle *>(obs1);
     }
-    else if (typeid(*obs1) == typeid(PlayerObstacle)) {
-        player = reinterpret_cast<PlayerObstacle*> (obs1);
+    else if (typeid(*obs1) == typeid(PlayerObstacle))
+    {
+        player = reinterpret_cast<PlayerObstacle *>(obs1);
     }
-    else if (typeid(*obs1) == typeid(EnemyObstacle)) {
-        enemy = reinterpret_cast<EnemyObstacle*> (obs1);
-    }else if (typeid(*obs1) == typeid(RectObstacle)) {
-        wall = reinterpret_cast<RectObstacle*> (obs1);
+    else if (typeid(*obs1) == typeid(EnemyObstacle))
+    {
+        enemy = reinterpret_cast<EnemyObstacle *>(obs1);
+    }
+    else if (typeid(*obs1) == typeid(RectObstacle))
+    {
+        wall = reinterpret_cast<RectObstacle *>(obs1);
     }
 
-    if (typeid(*obs2) == typeid(SpellObstacle)) {
-        spell = reinterpret_cast<SpellObstacle*> (obs2);
+    if (typeid(*obs2) == typeid(SpellObstacle))
+    {
+        spell = reinterpret_cast<SpellObstacle *>(obs2);
     }
-    else if (typeid(*obs2) == typeid(PlayerObstacle)) {
-        player = reinterpret_cast<PlayerObstacle*> (obs2);
+    else if (typeid(*obs2) == typeid(PlayerObstacle))
+    {
+        player = reinterpret_cast<PlayerObstacle *>(obs2);
     }
-    else if (typeid(*obs2) == typeid(EnemyObstacle)) {
-        enemy = reinterpret_cast<EnemyObstacle*> (obs2);
-    }else if (typeid(*obs2) == typeid(RectObstacle)) {
-        wall = reinterpret_cast<RectObstacle*> (obs2);
+    else if (typeid(*obs2) == typeid(EnemyObstacle))
+    {
+        enemy = reinterpret_cast<EnemyObstacle *>(obs2);
+    }
+    else if (typeid(*obs2) == typeid(RectObstacle))
+    {
+        wall = reinterpret_cast<RectObstacle *>(obs2);
     }
 
     // Checking for collisions
-    if (player && spell && _networkCtrl->isHost()) {
-        if (spell->getCasterUID()==_networkCtrl->getShortUID()) return;
-        if (spell->getHealed()) {
+    if (player && spell && _networkCtrl->isHost())
+    {
+        if (spell->getCasterUID() == _networkCtrl->getShortUID())
+            return;
+        if (spell->getHealed())
+        {
             int nh = player->getHealth() + HEAL_AMT;
             player->setHealth(nh);
             spell->markRemoved(true);
         }
         return;
     }
-    if (player && enemy && _networkCtrl->isHost()) {
+    if (player && enemy && _networkCtrl->isHost())
+    {
         CULog("enemy and player collison");
         float knockbackSpeed = 10.0f;
         b2Vec2 vel = enemy->getBody()->GetLinearVelocity();
         b2Vec2 dir = vel;
         float len = dir.Length();
-        if (len > 0.001f) {
+        if (len > 0.001f)
+        {
             dir.x /= len;
             dir.y /= len;
         }
@@ -1387,17 +1509,21 @@ void GameScene::beforeSolve(b2Contact* contact, const b2Manifold* oldManifold) {
             player->setHealth(player->getHealth() - 2);
         enemy->setState(EnemyObstacle::EnemyState::ATTACK_RESET);
         return;
-        }
-    if (enemy && spell && _networkCtrl->isHost()) {
+    }
+    if (enemy && spell && _networkCtrl->isHost())
+    {
         enemy->setHealth(enemy->getHealth() - spell->getDamage());
-        if(spell -> getFroze()){
-            enemy -> setFrozen(true);
+        if (spell->getFroze())
+        {
+            enemy->setFrozen(true);
         }
         spell->markRemoved(true);
-        if (enemy->getHealth()==0) enemy->markRemoved(true);
+        if (enemy->getHealth() == 0)
+            enemy->markRemoved(true);
         return;
     }
-    if (wall && player){
+    if (wall && player)
+    {
         b2WorldManifold manifold;
         contact->GetWorldManifold(&manifold);
 
@@ -1406,16 +1532,15 @@ void GameScene::beforeSolve(b2Contact* contact, const b2Manifold* oldManifold) {
         b2Vec2 vel = player->getBody()->GetLinearVelocity();
 
         float dot = vel.x * normal.x + vel.y * normal.y;
-        if (dot < 0) {
+        if (dot < 0)
+        {
             b2Vec2 newVel = vel - dot * normal;
             player->getBody()->SetLinearVelocity(newVel);
         }
     }
-    if (wall && enemy){
-        //CULog("here wall and enemy");
-        contact -> SetEnabled(false);
+    if (wall && enemy)
+    {
+        // CULog("here wall and enemy");
+        contact->SetEnabled(false);
     }
 }
-
-
-
