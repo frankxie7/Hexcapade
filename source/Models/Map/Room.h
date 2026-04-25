@@ -9,7 +9,7 @@
 
 class Room {
 public:
-    enum class RoomModifier {NONE};
+    enum class RoomModifier {NONE, MANALESS, POISONED};
 private:
    cugl::Vec2 _topLeftCornerPos;
     RoomModifier _modifier;
@@ -25,6 +25,7 @@ public:
     cugl::Size getDimensions() {return _dimens;}
 
     bool contains(const cugl::Vec2& worldPos) const;
+    void setModifier(RoomModifier m) { _modifier = m; }
 
 };
 

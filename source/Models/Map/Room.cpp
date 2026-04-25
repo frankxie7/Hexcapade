@@ -8,7 +8,9 @@ Room::Room(cugl::Vec2 tlc, RoomModifier m, float w, float h){
 }
 
 bool Room::contains(const cugl::Vec2& pos) const {
-    bool inH = _topLeftCornerPos.y-_dimens.height <= pos.y && _topLeftCornerPos.y >= pos.y;
-    bool inW = _topLeftCornerPos.x-_dimens.width <= pos.x && _topLeftCornerPos.x >= pos.x;
-    return inH && inW;
+    float left = _topLeftCornerPos.x;
+    float right = _topLeftCornerPos.x + _dimens.width;
+    float top = _topLeftCornerPos.y;
+    float bottom = _topLeftCornerPos.y - _dimens.height;
+    return pos.x >= left && pos.x <= right &&pos.y >= bottom && pos.y <= top;
 }

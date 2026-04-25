@@ -92,8 +92,8 @@ std::shared_ptr<cugl::scene2::SceneNode> Map::generate(const MapGenerationConfig
         auto md = MapDoor(Vec2(tlcorner.x + d->_tlCorner.x, tlcorner.y + d->_tlCorner.y), d->_dimens / tiledData->getTileH(), d->_direction);
         doors.push_back(md);
     }
-    _rooms.push_back(std::make_shared<Room>(tlcorner, Room::RoomModifier::NONE, TILE_SIZE * tiledData->getWidth(), TILE_SIZE * tiledData->getHeight()));
-    
+    _rooms.push_back(std::make_shared<Room>(Vec2(tlcorner.x * TILE_SIZE, (MAP_HEIGHT - tlcorner.y) * TILE_SIZE), Room::RoomModifier::NONE, TILE_SIZE * tiledData->getWidth(), TILE_SIZE * tiledData->getHeight()));
+
     CULog("added first room");
     //iterate over doors queue
     while (!doors.empty()) {
@@ -420,8 +420,23 @@ std::shared_ptr<cugl::scene2::SceneNode> Map::generate(const MapGenerationConfig
         }
         // add colliders
         addRoomObstacles(std::get<0>(res), std::get<2>(res), world);
-        _rooms.push_back(std::make_shared<Room>(std::get<2>(res), Room::RoomModifier::NONE, TILE_SIZE * std::get<0>(res)->getWidth(), TILE_SIZE * std::get<0>(res)->getHeight()));
-            
+        _rooms.push_back(std::make_shared<Room>(Vec2(std::get<2>(res).x* TILE_SIZE, (MAP_HEIGHT - std::get<2>(res).y)* TILE_SIZE), Room::RoomModifier::NONE, TILE_SIZE* std::get<0>(res)->getWidth(), TILE_SIZE* std::get<0>(res)->getHeight()));
+        }
+
+        // test room effect by setting it active on spawn room (comment out when actually playing since we dont want start room to have effects)
+        // 
+        //_rooms[0]->setModifier(Room::RoomModifier::POISONED);
+
+        // random room logic
+        
+        if (_rooms.size() > 2) {
+            int first = (int)_rng.getOpenSint64(1, _rooms.size());
+            int second;
+            do {
+                second = (int)_rng.getOpenSint64(1, _rooms.size());
+            } while (second == first);
+            _rooms[first]->setModifier(Room::RoomModifier::MANALESS);
+            _rooms[second]->setModifier(Room::RoomModifier::POISONED);
         }
     
         return node;

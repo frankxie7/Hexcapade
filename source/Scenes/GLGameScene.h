@@ -132,6 +132,7 @@ protected:
 //    cugl::Vec2 _dragInventoryPos = cugl::Vec2::ZERO;
     int _pendingInventoryTapIndex = -1;
     cugl::Timestamp _lastInventoryTapTime;
+    int _poisonTimer = 0;
 
 public:
 #pragma mark -

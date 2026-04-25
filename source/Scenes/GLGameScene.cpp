@@ -587,6 +587,21 @@ void GameScene::preUpdate(float dt)
 
     if (_player->getHealth()==0) return; // if dead ignore updates
 
+    // poison room effect
+
+    auto currentRoom = _roomController.getCurrentRoom(_player->getPosition() * PHYSICS_SCALE);
+    if (currentRoom && currentRoom->getModifier() == Room::RoomModifier::POISONED) {
+        _poisonTimer++;
+        if (_poisonTimer >= 300) {
+            _player->setHealth(_player->getHealth() - 1);
+            _poisonTimer = 0;
+        }
+    }
+    else {
+        _poisonTimer = 0;
+    }
+
+
     // Player movement
     cugl::Vec2 input = _input.getMove();
     cugl::Vec2 velocity = input * _player->getSpeed();
@@ -862,6 +877,12 @@ void GameScene::preUpdate(float dt)
 
             //We must acquire an object if we create it if we fail to do so the network
             //will consistently try to reset its position.
+
+            auto currentRoom = _roomController.getCurrentRoom(_player->getPosition() * PHYSICS_SCALE);
+            if (currentRoom && currentRoom->getModifier() == Room::RoomModifier::MANALESS) {
+                _player->setHealth(_player->getHealth() - 1);
+            }
+
             _input.resolveSpell();
             _player->resolveSpell();
             _networkCtrl->pushOutEvent(
