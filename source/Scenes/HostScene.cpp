@@ -70,6 +70,7 @@ void HostScene::dispose() {
 
 void HostScene::update(float dt) {
     _networkCtrl->updateNet();
+    CULog("update network, status is %d", _networkCtrl->getStatus());
     _player->setText(std::to_string(_networkCtrl->getNumPlayers()));
     if (_networkCtrl->getStatus() == NetworkController::Status::CONNECTED && _networkCtrl->hasNetwork()) {
         //_gameid->setText(_networkCtrl.getRoomCode());

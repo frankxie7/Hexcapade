@@ -47,6 +47,7 @@ void NetworkController::init(const std::shared_ptr<AssetManager> &a) {
     attachEventType<EndGameEvent>();
     attachEventType<DepositEvent>();
     attachEventType<PickupEvent>();
+    attachEventType<DeathEvent>();
     attachEventType<SetSpellEvent>();
     attachEventType<RestartGameEvent>();
     attachEventType<StartGameEvent>();
