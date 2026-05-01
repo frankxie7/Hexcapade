@@ -819,7 +819,7 @@ void GameScene::preUpdate(float dt)
         }
         _input.resolveSpell();
     }
-    else if (_input.getGesture() != SpellType::NONE) {
+    else if (_input.getGesture() != SpellType::NONE && _player -> getSpell() == SpellType::NONE) {
         SpellType newSpell = _input.getGesture();
 #ifndef ENABLE_ALL_SPELLS
         if (newSpell != _player->getSpell() && _player->hasSpell(newSpell)) {
@@ -857,11 +857,13 @@ void GameScene::preUpdate(float dt)
             else {
                 // Send event stuff
                 _networkCtrl->pushOutEvent(SetSpellEvent::allocSetSpellEvent(combo.second, SpellType::NONE));
+                _playerFact -> getPlayerByPID(combo.second) -> resolveSpell();
 
                 // Not sure why this exists, check later
                 _networkCtrl->pushOutEvent(CastSpellEvent::allocCastSpellEvent(_player->getPID(), combo.second, t));
+                
             }
-
+            
             //CULog("Casting spell type: %d", t);
             switch (t) {
             case SpellType::DEATH:
@@ -917,8 +919,7 @@ void GameScene::preUpdate(float dt)
                 break;
             }
 
-            // We must acquire an object if we create it if we fail to do so the network
-            // will consistently try to reset its position.
+
             _input.resolveSpell();
             _player->resolveSpell();
             _player->setReleasedSpell(true);
@@ -1441,6 +1442,26 @@ void GameScene::linkSceneToObs(const std::shared_ptr<physics2::Obstacle>& obj,
     }
 }
 
+
+/**
+ * Just a helper to handle some of our damage processing
+ */
+void healthHelper(float damage, PlayerObstacle* player) {
+    if(player -> hasShield()){
+        player -> setShieldCount(player -> getShieldCount() - 1);
+        if(player -> getShieldCount() == 0){
+            player -> setShield(false);
+        }
+        return;
+    }
+    if (player->getHealth() - damage <= 0 && player->hasProtectionArtifact()) {
+        player->consumeProtectionArtifact();
+        player->setHealth(2);
+        return;
+    }
+    player -> setHealth(player -> getHealth() - damage);
+}
+    
 void GameScene::initCombos() {
     _spellCombos.insert({
         {{SpellType::FIREBALL, SpellType::FIREBALL}, SpellType::COMBO_FIREBALL},
@@ -1555,63 +1576,68 @@ void GameScene::beforeSolve(b2Contact* contact, const b2Manifold* oldManifold) {
 
         //CULog("casterUID: %s, playerPID: %s", spell->getCasterUID().c_str(), player->getPID().c_str());
         if (spell->getCasterUID()==player->getPID()) return;
-        if (spell->TYPE == SpellType::HEAL) {
-            if(player -> getHealth() < 0){
+        int nh = player->getHealth() + HEAL_AMT;
+        switch (spell->TYPE) {
+        case SpellType::HEAL:
+            if (player->getHealth() < 0) {
                 player->setHealth(1);
-                spell -> setRemove();
-                return;
+                spell->setRemove();
+                break;
             }
-            int nh = player->getHealth() + HEAL_AMT;
             player->setHealth(nh);
-            CULog("player_health : %d", player->getHealth());
             spell->setRemove();
-            return;
-        }
-        if (spell->TYPE == SpellType::FREEZE || spell->TYPE == SpellType::COMBO_FREEZE) {
+            break;
+        case SpellType::FREEZE:
+            player->setFrozeTimer(90);
+            player->setFrozen(true);
+            spell->setRemove();
+            healthHelper(1, player);
+            break;
+        case SpellType::COMBO_FREEZE:
             player->setFrozeTimer(180);
             player->setFrozen(true);
-        }
-        if (spell->TYPE == SpellType::EARTH){
+            healthHelper(1, player);
+            spell->setRemove();
+            break;
+        case SpellType::COMBO_EFREEZE:
+            player->setFrozeTimer(360);
+            player->setFrozen(true);
+            spell->setRemove();
+            break;
+        case SpellType::EARTH:
             player->setMudTimer(240);
-            player -> setMud(true);
+            player->setMud(true);
+            spell->setRemove();
+            healthHelper(1, player);
+            break;
+        case SpellType::BUFF:
+            player->setBuffTimer(3600);
+            player->setBuff(true);
+            spell->setRemove();
+            break;
+        case SpellType::WATER:
+        case SpellType::MUD_WATER:
+            break;
+        case SpellType::SHIELD:
+            player->setShield(true);
+            player->setShieldCount(3);
+            spell->setRemove();
+            break;
+        case SpellType::FIREBALL:
+            healthHelper(2, player);
+            spell->setRemove();
+            break;
+        case SpellType::COMBO_FIREBALL:
+            healthHelper(4, player);
+            spell->setRemove();
+            break;
+            break;
+        case SpellType::DEATH:
+            healthHelper(500, player);
+            break;
+        default:
+            CULog("A None Type Spell Should Not be Colliding With Anything");
         }
-
-        if (spell->TYPE == SpellType::BUFF){
-            player -> setBuffTimer(3600);
-            player -> setBuff(true);
-            spell -> setRemove();
-            return;
-        }
-        if(spell -> TYPE == SpellType::WATER){
-            return;
-        }
-        if(spell -> TYPE == SpellType::SHIELD){
-            player -> setShield(true);
-            player -> setShieldCount(3);
-            spell -> setRemove();
-            return;
-        }
-        if(player -> hasShield()){
-            player -> setShieldCount(player -> getShieldCount() - 1);
-            if(player -> getShieldCount() == 0){
-                player -> setShield(false);
-            }
-            spell -> setRemove();
-            return;
-            
-        }
-        if(spell -> TYPE == SpellType::DEATH){
-            player -> setHealth(0);
-            return;
-        }
-        if (player->getHealth() - 1 <= 0 && player->hasProtectionArtifact()) {
-            player->consumeProtectionArtifact();
-            player->setHealth(2);
-            return;
-        }
-        player -> setHealth(player->getHealth() - 1);
-        spell->setRemove();
-        
     }
     else if (player && enemy) {
         //We need a death message
@@ -1663,47 +1689,68 @@ void GameScene::beforeSolve(b2Contact* contact, const b2Manifold* oldManifold) {
         if(spell -> getCasterUID() == "bat"){
             return;
         }
-
         // If spell is in end animation, do not do any calculations
         if (spell->shouldRemove()) {
             return;
         }
-
-        if (spell -> TYPE == SpellType::WATER){
-            Vec2 pushDir = enemy->getPosition() - spell->getPosition();
-            pushDir.normalize();
-            enemy->setWaterPush(pushDir, 60);
-            return;
-        }
-        enemy->setHealth(enemy->getHealth() - spell->getDamage());
-        if (spell->TYPE == SpellType::FREEZE or spell->TYPE == SpellType::COMBO_FREEZE or spell->TYPE == SpellType::COMBO_EFREEZE){
-            enemy -> setFrozen(true);
-            if(spell->TYPE == SpellType::FREEZE){
-                enemy->setFrozenTimer(240);
-            }else if (spell->TYPE == SpellType::COMBO_FREEZE){
-                enemy->setFrozenTimer(600);
-            }else{
-                enemy->setFrozenTimer(-1);
+        switch (spell -> TYPE){
+            case SpellType::WATER:
+            {
+                Vec2 pushDir = enemy->getPosition() - spell->getPosition();
+                pushDir.normalize();
+                enemy->setWaterPush(pushDir, 60);
+                break;
             }
+            case SpellType::FREEZE:
+                enemy -> setFrozen(true);
+                enemy -> setFrozenTimer(240);
+                enemy -> setHealth(enemy -> getHealth() - spell -> getDamage());
+                spell -> setRemove();
+                break;
+            case SpellType::COMBO_FREEZE:
+                enemy -> setFrozen(true);
+                enemy -> setFrozenTimer(600);
+                enemy -> setHealth(enemy -> getHealth() - spell -> getDamage());
+                break;
+            case SpellType::COMBO_EFREEZE:
+                enemy -> setFrozen(true);
+                enemy -> setFrozenTimer(-1);
+                enemy -> setHealth(enemy -> getHealth() - spell -> getDamage());
+                spell -> setRemove();
+                break;
+            case SpellType::EARTH:
+                enemy -> setMud(true);
+                enemy -> setMudTimer(300);
+                enemy -> setHealth(enemy -> getHealth() - spell -> getDamage());
+                spell -> setRemove();
+                break;
+            case SpellType::MUD_WATER:
+            {
+                Vec2 pushDir = enemy->getPosition() - spell->getPosition();
+                pushDir.normalize();
+                enemy->setWaterPush(pushDir, 60);
+                enemy->setMud(true);
+                enemy->setMudTimer(600);
+                break;
+            }
+            case SpellType::FIREBALL:
+                enemy -> setHealth(enemy -> getHealth() - spell -> getDamage());
+                spell -> setRemove();
+                break;
+            case SpellType::COMBO_FIREBALL:
+                enemy -> setHealth(enemy -> getHealth() - spell -> getDamage());
+                break;
+            case SpellType::DEATH:
+                enemy -> setHealth(enemy -> getHealth() - spell -> getDamage());
+                break;
+            default:
+                spell -> setRemove();
+            }
+        if (enemy -> getHealth() <= 0){
+            enemy -> markRemoved(true);
+        }
+        
             
-        }
-        else if(spell->TYPE == SpellType::EARTH){
-            enemy -> setMud(true);
-            enemy -> setMudTimer(300);
-        }
-        else if((spell->TYPE == SpellType::COMBO_FREEZE or spell->TYPE == SpellType::COMBO_FIREBALL or spell->TYPE == SpellType::DEATH
-             or spell -> TYPE == SpellType::WATER)){
-            if (enemy->getHealth()==0) enemy->markRemoved(true);
-            return;
-        }else if(spell->TYPE == SpellType::MUD_WATER){
-            Vec2 pushDir = enemy->getPosition() - spell->getPosition();
-            pushDir.normalize();
-            enemy->setWaterPush(pushDir, 60);
-            enemy->setMud(true);
-            enemy->setMudTimer(600);
-        }
-        if (enemy->getHealth()==0) enemy->markRemoved(true);
-        spell->setRemove();
     }
     else if (wall && player){
         contact->SetEnabled(true);
