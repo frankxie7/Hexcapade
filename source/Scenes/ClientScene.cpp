@@ -96,7 +96,7 @@ void ClientScene::update(float dt) {
     _player->setText(std::to_string(_networkCtrl->getNumPlayers()));
     configureStartButton();
     // always mark ready once connected so we can move to INGAME
-    _networkCtrl->markReady();
+    if(_networkCtrl->getStatus()==NetEventController::Status::HANDSHAKE) _networkCtrl->markReady();
 }
 
 void ClientScene::setActive(bool value) {

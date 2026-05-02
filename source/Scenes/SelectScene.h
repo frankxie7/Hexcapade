@@ -37,7 +37,7 @@ private:
     bool _characterChosen = false;
     bool _startPressed = false;
     bool _readySent = false;
-    SSStatus _status = SSStatus::SELECT;
+    SSStatus _status;
 
     void onCharacterSelected(CharacterType c);
     void configureStartButton();
@@ -54,7 +54,7 @@ public:
     void obtainNetwork(std::shared_ptr<NetworkController> n) { _networkCtrl = n; }
     void release() { _networkCtrl = nullptr; }
     SSStatus getStatus() { return _status; }
-    bool canInitMap() { return _networkCtrl && _networkCtrl->getRandSeed() != 0; }
+    bool canInitMap() { return (_networkCtrl->isHost()) ? _status==SSStatus::HANDSHAKE : _networkCtrl->getRandSeed() != 0; }
     bool isHost() { return _networkCtrl && _networkCtrl->isHost(); }
     void resetStatus() { if (_networkCtrl) _networkCtrl->resetStatus(); }
     void reset() override { if (_networkCtrl) _networkCtrl->disconnect(); }
@@ -62,6 +62,8 @@ public:
     std::shared_ptr<NetworkController> getNetwork() { return _networkCtrl; }
     CharacterType getSelectedCharacter() const { return _selectedCharacter; }
     const std::string& getPlayerName() const { return _playerName; }
+private:
+    void updateText(const std::shared_ptr<scene2::Button>& button, const std::string text);
 };
 
-#endif
+#endif // !__SELECT_SCENE_H__

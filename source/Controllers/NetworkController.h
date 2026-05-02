@@ -42,6 +42,7 @@ private:
     InputController* _inputCtrl;
     cugl::Vec2 _depositPosition;
     float _depositRadius;
+    bool _mapReady;
     
 
 #pragma mark Helpers
@@ -78,6 +79,8 @@ public:
     int getRound() {return _round;}
     bool canHostStart() {return _numReady == getNumPlayers() || getNumPlayers()==1;}
     void unreadyPlayers() {_numReady = 1;} // only called by host, always leave host as ready
+    void markMapReady() {_mapReady = true;}
+    bool isMapReady() {return _mapReady;}
     void resetStatus() { _status = Status::IDLE; }
     void rerollRandSeed() {_randSeed = _rng->getUint32();}
     

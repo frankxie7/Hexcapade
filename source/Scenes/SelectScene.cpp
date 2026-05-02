@@ -47,8 +47,16 @@ bool SelectScene::init(const std::shared_ptr<cugl::AssetManager>& assets) {
             _status = SSStatus::HANDSHAKE;
         }
         _startPressed = true;
+        _nameField->releaseFocus();
         });
-
+        
+        _nameField->addExitListener([this](const std::string& name, const std::string& value) {
+            if (!value.empty()) {
+                _networkCtrl->pushOutEvent(
+                    PlayerNameEvent::allocPlayerNameEvent(
+                        _networkCtrl->getPID(), _playerName));
+            }
+        });
     _catBtn->addListener([this](const std::string& name, bool down) {
         if (down) onCharacterSelected(CharacterType::CAT);
         });
@@ -85,8 +93,6 @@ void SelectScene::onCharacterSelected(CharacterType c) {
         _portrait->setContentSize(Size(396, 475));
         _portrait->setVisible(true);
     }
-
-    configureStartButton();
 }
 
 void SelectScene::update(float dt) {
@@ -100,9 +106,13 @@ void SelectScene::update(float dt) {
         _status = SSStatus::HANDSHAKE;
     }
 
-    if (!_networkCtrl->isHost() && _startPressed && !_readySent && _networkCtrl->getRandSeed() != 0) {
-        _networkCtrl->pushOutEvent(GameStateEvent::allocReady());
-        _readySent = true;
+    if (!_networkCtrl->isHost() && _startPressed && !_readySent) {
+        if (_networkCtrl->isMapReady()) {
+            _networkCtrl->pushOutEvent(GameStateEvent::allocReady());
+            CULog("sent ready!!");
+            _readySent = true;
+        }
+            CULog("map not ready");
     }
 
     if (_networkCtrl->gameState() == NetworkController::NCGameState::RUNNING) {
@@ -124,29 +134,9 @@ void SelectScene::setActive(bool value) {
         _portrait->setVisible(false);
 
         _playerName = "PLAYER";
-        if (_nameField) {
-            _nameField->setText("PLAYER");
-            _nameField->activate();
-            _nameField->addTypeListener([this](const std::string&, const std::string& value) {
-                std::string clamped = value.size() > 12 ? value.substr(0, 12) : value; // max 12 characters for now
-                if (clamped != value && _nameField) {
-                    _nameField->setText(clamped);
-                }
-                _playerName = clamped;
-                if (_networkCtrl) {
-                    _networkCtrl->setPlayerName(_networkCtrl->getPID(), _playerName);
-                    _networkCtrl->pushOutEvent(
-                        PlayerNameEvent::allocPlayerNameEvent(
-                            _networkCtrl->getPID(), _playerName));
-                }
-                });
-            if (_networkCtrl) {
-                _networkCtrl->setPlayerName(_networkCtrl->getPID(), _playerName);
-                _networkCtrl->pushOutEvent(
-                    PlayerNameEvent::allocPlayerNameEvent(
-                        _networkCtrl->getPID(), _playerName));
-            }
-        }
+        _nameField->setText("PLAYER");
+        _nameField->activate();
+          
 
         _catBtn->activate();
         _foxBtn->activate();
@@ -157,8 +147,9 @@ void SelectScene::setActive(bool value) {
             _networkCtrl->unreadyPlayers();
             _networkCtrl->rerollRandSeed();
             _networkCtrl->pushOutEvent(InitMapEvent::allocInitMapEvent(_networkCtrl->getRandSeed()));
+            _startgame->deactivate();
         }
-
+        _startgame->setDown(false);
         configureStartButton();
 
     }
@@ -179,22 +170,23 @@ void SelectScene::setActive(bool value) {
 
 void SelectScene::configureStartButton() {
     if (_status == SSStatus::SELECT) {
-        if (_networkCtrl && !_networkCtrl->isHost() && _characterChosen) {
-            _startgame->activate();
-        }
-        else {
-            _startgame->deactivate();
-        }
+        auto text = _networkCtrl->isHost() ? "Waiting for Players" : "Ready";
+        updateText(_startgame, text);
+        if (!_networkCtrl->isHost() && _characterChosen) _startgame->activate();
     }
     else if (_status == SSStatus::HANDSHAKE) {
-        if (_networkCtrl && _networkCtrl->isHost() && _characterChosen) {
-            _startgame->activate();
-        }
-        else {
-            _startgame->deactivate();
-        }
+        auto text = _networkCtrl->isHost() ? "Start Game" : "Awaiting Host Start";
+        updateText(_startgame, text);
+        if (_networkCtrl->isHost() && _characterChosen) _startgame->activate();
     }
     else {
+        updateText(_startgame, "Starting Game");
         _startgame->deactivate();
     }
+}
+
+void SelectScene::updateText(const std::shared_ptr<scene2::Button>& button, const std::string text) {
+    auto label = std::dynamic_pointer_cast<scene2::Label>(button->getChildByName("Start"));
+    label->setText(text);
+
 }

@@ -1,7 +1,7 @@
 #ifndef __EVENT_INCLUDES_H__
 #define __EVENT_INCLUDES_H__
 
-#include "./Events/ComboEvent.h"
+#include "./Events/CastSpellEvent.h"
 #include "./Events/SetSpellEvent.h"
 #include "./Events/DepositEvent.h"
 #include "./Events/DeathEvent.h"

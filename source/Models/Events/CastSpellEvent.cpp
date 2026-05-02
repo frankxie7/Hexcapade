@@ -5,7 +5,7 @@
 //  Created by Serena Duncan on 3/20/26.
 //
 
-#include "ComboEvent.h"
+#include "CastSpellEvent.h"
 
 using namespace cugl::physics2::distrib;
 

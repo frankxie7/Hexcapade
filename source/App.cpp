@@ -439,6 +439,7 @@ void GeometryApp::updateSelectScene(float dt) {
     switch (_selectScene.getStatus()) {
         case SelectScene::SSStatus::SELECT:
         case SelectScene::SSStatus::HANDSHAKE:
+            CULog("can init map: %d", _selectScene.canInitMap());
             if (_selectScene.canInitMap()) {
                 _gameplay.initMap();
             }
@@ -485,7 +486,7 @@ void GeometryApp::updateClientScene(float dt) {
             CULog("in select");
             _clientScene.setActive(false);
             // Transfer connection ownership
-            _gameplay.initNetwork(_hostScene.getNetwork());
+            _gameplay.initNetwork(_clientScene.getNetwork());
             _selectScene.obtainNetwork(_clientScene.getNetwork());
             _clientScene.release();
             _selectScene.setActive(true);

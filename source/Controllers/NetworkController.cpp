@@ -203,6 +203,7 @@ void NetworkController::processEndEvent(const std::shared_ptr<EndGameEvent> &e)
 {
     _gameState = e->getResult() ? NCGameState::WON : NCGameState::LOST;
     _randSeed = 0;
+    _mapReady=false;
 }
 
 void NetworkController::processRestartEvent(const std::shared_ptr<RestartGameEvent> &e)

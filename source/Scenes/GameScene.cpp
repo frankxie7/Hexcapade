@@ -1297,13 +1297,15 @@ void GameScene::drawDepositZone() {
 }
 
 void GameScene::initNetwork(std::shared_ptr<NetworkController> n) {
-    if (_networkCtrl!=nullptr) return;
     _networkCtrl = n;
 }
 
 void GameScene::initMap() {
+    CULog("called init Map");
     if (_networkCtrl->getRandSeed()==0) return; // no randSeed
+    CULog("gamescene 1307: here");
     if (_mapSeed==_networkCtrl->getRandSeed()) return; // already init
+    CULog("gamescene 1309: here");
 
     // Create the scene graph
     _worldnode = cugl::scene2::OrderedNode::allocWithOrder(cugl::scene2::OrderedNode::Order::ASCEND);
@@ -1330,6 +1332,7 @@ void GameScene::initMap() {
     if (_mapSeed != 0) {
         rebuildMapForRun();
     }
+    _networkCtrl->markMapReady();
     if (_networkCtrl -> isHost()){
         auto players = _networkCtrl -> getPlayers();
         for (auto& p : players) {
@@ -1348,11 +1351,6 @@ void GameScene::initMap() {
             _worldnode->addChild(_map->getLowerWallNode());
             _addedLWalls = true;
         }
-    }
-    
-    if (!_networkCtrl->isHost()) {
-        _networkCtrl->markReady();
-        CULog("client ready - init map");
     }
     
 }
