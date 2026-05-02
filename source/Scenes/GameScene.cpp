@@ -735,34 +735,29 @@ void GameScene::preUpdate(float dt)
         bool tappedSlot = _input.getInventoryAnchor().distance(_input.getInventoryTouchPos()) <= 5.0f;
 
         if (tappedSlot && tappedIndex >= 0) {
-            Timestamp now;
-            bool doubleTap = _pendingInventoryTapIndex == tappedIndex &&
-                Timestamp::ellapsedMillis(_lastInventoryTapTime, now) <= 200;
-
-            if (doubleTap) {
-                CULog("slot double tapped");
+            if (_canDeposit) {
                 depositIndex = tappedIndex;
-                _pendingInventoryTapIndex = -1;
-                hideInventoryCard();
             }
             else {
-                CULog("slot tapped");
-                hideInventoryCard();
-                _pendingInventoryTapIndex = tappedIndex;
-                _lastInventoryTapTime = now;
+                showInventoryCard((size_t)tappedIndex);
             }
         }
-        else {
-            _pendingInventoryTapIndex = -1;
-        }
+        _pendingInventoryTapIndex = -1;
         _input.resolvedInventoryRelease();
     }
 
-    if (_pendingInventoryTapIndex >= 0) {
-        Timestamp now;
-        if (Timestamp::ellapsedMillis(_lastInventoryTapTime, now) > 200) {
-            showInventoryCard((size_t)_pendingInventoryTapIndex);
-            _pendingInventoryTapIndex = -1;
+    if (_input.inventoryHeld()) {
+        int heldIndex = getInventorySlotIndexAt(_input.getInventoryAnchor());
+        if (heldIndex >= 0) {
+            Timestamp now;
+            if (_pendingInventoryTapIndex != heldIndex) {
+                _pendingInventoryTapIndex = heldIndex;
+                _lastInventoryTapTime.mark();
+            }
+            else if (Timestamp::ellapsedMillis(_lastInventoryTapTime, now) > 500 && !_inventoryCardNode) {
+                showInventoryCard((size_t)heldIndex);
+                _pendingInventoryTapIndex = -1;
+            }
         }
     }
 
