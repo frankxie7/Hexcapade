@@ -285,23 +285,6 @@ void GeometryApp::preUpdate(float dt) {
         _gameplay.preUpdate(dt);
     }
 
-
-    if (_gameplay.gameEnded()) {
-        bool won = _gameplay.hasWon();
-        CULog("app: displaying end game scene");
-        auto engine = AudioEngine::get();
-        // clear gameplay sfx so casts and attacks do not bleed into end scene
-        engine->clearEffects(0.05f);
-        _endScene.show(won);
-        _gameplay.reset();
-        _gameplay.release();
-        _endScene.setActive(true);
-        _gameplay.setActive(false);
-        _scene = State::END;
-        // play result sound after the end scene is visible
-        restartSound(won ? "effect_win" : "effect_lose", 1.0f);
-
-    }
 }
 
 /**
