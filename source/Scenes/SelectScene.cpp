@@ -46,21 +46,7 @@ bool SelectScene::init(const std::shared_ptr<cugl::AssetManager>& assets, const 
         auto sound = _assets->get<Sound>("general_click");
         AudioEngine::get()->play("general_click", sound, false, 1.0f, true);
         _networkCtrl->setPlayerName(_networkCtrl->getPID(), _playerName);
-        std::string charStr;
-        switch (_selectedCharacter) {
-            case CharacterType::CAT:   
-                charStr = "player_cat";  
-                break;
-            case CharacterType::DUCK:  
-                charStr = "player_duck";  
-                break;
-            case CharacterType::BUNNY: 
-                charStr = "player_bunny"; 
-                break;
-            default:                   
-                charStr = "player_fox";   
-                break;
-        }
+        std::string charStr = selectedCharacterKey();
         _networkCtrl->setPlayerCharacter(_networkCtrl->getPID(), charStr);
         _networkCtrl->pushOutEvent(PlayerNameEvent::allocPlayerNameEvent(_networkCtrl->getPID(), _playerName, charStr));
         if (_networkCtrl->isHost()) {
@@ -127,21 +113,7 @@ void SelectScene::onCharacterSelected(CharacterType c) {
     _selectedCharacter = c;
     _characterChosen = true;
 
-    std::string charStr;
-    switch (_selectedCharacter) {
-    case CharacterType::CAT:
-        charStr = "player_cat";
-        break;
-    case CharacterType::DUCK:
-        charStr = "player_duck";
-        break;
-    case CharacterType::BUNNY:
-        charStr = "player_bunny";
-        break;
-    default:
-        charStr = "player_fox";
-        break;
-    }
+    std::string charStr = selectedCharacterKey();
     if (_networkCtrl) {
         _networkCtrl->setPlayerCharacter(_networkCtrl->getPID(), charStr);
         _networkCtrl->pushOutEvent(PlayerNameEvent::allocPlayerNameEvent(_networkCtrl->getPID(), _playerName, charStr));
@@ -155,6 +127,41 @@ void SelectScene::onCharacterSelected(CharacterType c) {
     }
 
     configureStartButton();
+}
+
+std::string SelectScene::selectedCharacterKey() const {
+    // convert the local enum to the network character key
+    switch (_selectedCharacter) {
+        case CharacterType::CAT:
+            return "player_cat";
+        case CharacterType::DUCK:
+            return "player_duck";
+        case CharacterType::BUNNY:
+            return "player_bunny";
+        default:
+            return "player_fox";
+    }
+}
+
+bool SelectScene::characterTypeFromKey(const std::string& key, CharacterType& out) const {
+    // convert the stored network character key back to the select enum
+    if (key == "player_cat") {
+        out = CharacterType::CAT;
+        return true;
+    }
+    if (key == "player_duck") {
+        out = CharacterType::DUCK;
+        return true;
+    }
+    if (key == "player_bunny") {
+        out = CharacterType::BUNNY;
+        return true;
+    }
+    if (key == "player_fox") {
+        out = CharacterType::FOX;
+        return true;
+    }
+    return false;
 }
 
 void SelectScene::update(float dt) {
@@ -183,11 +190,7 @@ void SelectScene::setActive(bool value) {
     Scene2::setActive(value);
 
     if (value) {
-        _selectedCharacter = CharacterType::FOX;
         _characterChosen = false;
-        if (_networkCtrl) {
-            _networkCtrl->setPlayerCharacter(_networkCtrl->getPID(), "player_fox");
-        }
         _startPressed = false;
         _readySent = false;
         _status = SSStatus::SELECT;
@@ -198,6 +201,13 @@ void SelectScene::setActive(bool value) {
         if (_nameField) {
             _nameField->setText(_playerName);
             _nameField->activate();
+        }
+
+        CharacterType storedCharacter;
+        if (_networkCtrl->hasPlayerCharacter(_networkCtrl->getPID()) &&
+            characterTypeFromKey(_networkCtrl->getPlayerCharacter(_networkCtrl->getPID()), storedCharacter)) {
+            // preselect only if this player already chose a character
+            onCharacterSelected(storedCharacter);
         }
 
         _catBtn->activate();

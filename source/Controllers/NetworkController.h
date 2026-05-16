@@ -150,6 +150,10 @@ public:
         return it != _playerCharacters.end() ? it->second : fallback;
     }
 
+    bool hasPlayerCharacter(const std::string& pid) const {
+        return _playerCharacters.find(pid) != _playerCharacters.end();
+    }
+
     void setPlayerCharacter(const std::string& pid, const std::string& character) {
         _playerCharacters[pid] = character;
     }

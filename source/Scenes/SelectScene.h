@@ -40,6 +40,8 @@ private:
     SSStatus _status = SSStatus::SELECT;
     
     void onCharacterSelected(CharacterType c);
+    std::string selectedCharacterKey() const;
+    bool characterTypeFromKey(const std::string& key, CharacterType& out) const;
     void configureStartButton();
     
 public:
