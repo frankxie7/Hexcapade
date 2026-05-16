@@ -69,29 +69,21 @@ bool SelectScene::init(const std::shared_ptr<cugl::AssetManager>& assets, const 
 
     _catBtn->addListener([this](const std::string& name, bool down) {
         if (down) {
-            auto sound = _assets->get<Sound>("character_select");
-            AudioEngine::get()->play("character_select", sound, false, 1.0f, true);
             onCharacterSelected(CharacterType::CAT);
         }
         });
     _foxBtn->addListener([this](const std::string& name, bool down) {
         if (down) {
-            auto sound = _assets->get<Sound>("character_select");
-            AudioEngine::get()->play("character_select", sound, false, 1.0f, true);
             onCharacterSelected(CharacterType::FOX);
         }
         });
     _duckBtn->addListener([this](const std::string& name, bool down) {
         if (down) {
-            auto sound = _assets->get<Sound>("character_select");
-            AudioEngine::get()->play("character_select", sound, false, 1.0f, true);
             onCharacterSelected(CharacterType::DUCK);
         }
         });
     _bunnyBtn->addListener([this](const std::string& name, bool down) {
         if (down) {
-            auto sound = _assets->get<Sound>("character_select");
-            AudioEngine::get()->play("character_select", sound, false, 1.0f, true);
             onCharacterSelected(CharacterType::BUNNY);
         }
         });
@@ -110,6 +102,27 @@ void SelectScene::dispose() {
 }
 
 void SelectScene::onCharacterSelected(CharacterType c) {
+    if (isCharacterTakenByOther(c)) {
+        // block local selection if another player already claimed it
+        auto sound = _assets->get<Sound>("effect_error");
+        AudioEngine::get()->play("effect_error", sound, false, 1.0f, true);
+        return;
+    }
+
+    auto sound = _assets->get<Sound>("character_select");
+    AudioEngine::get()->play("character_select", sound, false, 1.0f, true);
+
+    if (_characterChosen && _selectedCharacter == c) {
+        // clicking claimed portrait again releases it
+        _characterChosen = false;
+        _networkCtrl->setPlayerCharacter(_networkCtrl->getPID(), "");
+        _networkCtrl->pushOutEvent(PlayerNameEvent::allocPlayerNameEvent(_networkCtrl->getPID(), _playerName, ""));
+        _portrait->setVisible(false);
+        refreshCharacterPortraitStates();
+        configureStartButton();
+        return;
+    }
+
     _selectedCharacter = c;
     _characterChosen = true;
 
@@ -126,12 +139,13 @@ void SelectScene::onCharacterSelected(CharacterType c) {
         _portrait->setVisible(true);
     }
 
+    refreshCharacterPortraitStates();
     configureStartButton();
 }
 
-std::string SelectScene::selectedCharacterKey() const {
+std::string SelectScene::characterKey(CharacterType c) const {
     // convert the local enum to the network character key
-    switch (_selectedCharacter) {
+    switch (c) {
         case CharacterType::CAT:
             return "player_cat";
         case CharacterType::DUCK:
@@ -141,6 +155,10 @@ std::string SelectScene::selectedCharacterKey() const {
         default:
             return "player_fox";
     }
+}
+
+std::string SelectScene::selectedCharacterKey() const {
+    return characterKey(_selectedCharacter);
 }
 
 bool SelectScene::characterTypeFromKey(const std::string& key, CharacterType& out) const {
@@ -164,11 +182,51 @@ bool SelectScene::characterTypeFromKey(const std::string& key, CharacterType& ou
     return false;
 }
 
+bool SelectScene::isCharacterClaimed(CharacterType c) const {
+    // claimed means any player currently owns this portrait
+    std::string key = characterKey(c);
+    for (auto pid : _networkCtrl->getPlayers()) {
+        if (_networkCtrl->hasPlayerCharacter(pid) && _networkCtrl->getPlayerCharacter(pid) == key) {
+            return true;
+        }
+    }
+    return _characterChosen && _selectedCharacter == c;
+}
+
+bool SelectScene::isCharacterTakenByOther(CharacterType c) const {
+    // other-player claims block local clicks
+    std::string key = characterKey(c);
+    std::string localPid = _networkCtrl->getPID();
+    for (auto pid : _networkCtrl->getPlayers()) {
+        if (pid != localPid && _networkCtrl->hasPlayerCharacter(pid) &&
+            _networkCtrl->getPlayerCharacter(pid) == key) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void SelectScene::setCharacterButtonColor(const std::shared_ptr<scene2::Button>& button,
+                                          const std::string& imageName, Color4 color) {
+    auto image = button->getChildByName(imageName);
+    image->setColor(color);
+}
+
+void SelectScene::refreshCharacterPortraitStates() {
+    // gray portraits claimed by any player, including u
+    Color4 taken = Color4(120, 120, 120, 180);
+    setCharacterButtonColor(_catBtn, "player_cat_button", isCharacterClaimed(CharacterType::CAT) ? taken : Color4::WHITE);
+    setCharacterButtonColor(_duckBtn, "player_duck_button", isCharacterClaimed(CharacterType::DUCK) ? taken : Color4::WHITE);
+    setCharacterButtonColor(_bunnyBtn, "player_bunny_button", isCharacterClaimed(CharacterType::BUNNY) ? taken : Color4::WHITE);
+    setCharacterButtonColor(_foxBtn, "player_fox_button", isCharacterClaimed(CharacterType::FOX) ? taken : Color4::WHITE);
+}
+
 void SelectScene::update(float dt) {
     if (!_networkCtrl) return;
 
     _networkCtrl->updateNet();
     _networkCtrl->customEvents();
+    refreshCharacterPortraitStates();
     configureStartButton();
 
     if (_networkCtrl->isHost() && _networkCtrl->canHostStart() && _networkCtrl->getRandSeed() != 0) {
@@ -207,13 +265,19 @@ void SelectScene::setActive(bool value) {
         if (_networkCtrl->hasPlayerCharacter(_networkCtrl->getPID()) &&
             characterTypeFromKey(_networkCtrl->getPlayerCharacter(_networkCtrl->getPID()), storedCharacter)) {
             // preselect only if this player already chose a character
-            onCharacterSelected(storedCharacter);
+            _selectedCharacter = storedCharacter;
+            _characterChosen = true;
+            auto tex = _assets->get<graphics::Texture>(portraitKey(storedCharacter));
+            _portrait->setTexture(tex);
+            _portrait->setContentSize(Size(400, 400));
+            _portrait->setVisible(true);
         }
 
         _catBtn->activate();
         _foxBtn->activate();
         _duckBtn->activate();
         _bunnyBtn->activate();
+        refreshCharacterPortraitStates();
 
         if (_networkCtrl && _networkCtrl->isHost()) {
             _networkCtrl->unreadyPlayers();

@@ -151,7 +151,8 @@ public:
     }
 
     bool hasPlayerCharacter(const std::string& pid) const {
-        return _playerCharacters.find(pid) != _playerCharacters.end();
+        auto it = _playerCharacters.find(pid);
+        return it != _playerCharacters.end() && !it->second.empty();
     }
 
     void setPlayerCharacter(const std::string& pid, const std::string& character) {

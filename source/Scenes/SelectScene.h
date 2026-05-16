@@ -40,8 +40,14 @@ private:
     SSStatus _status = SSStatus::SELECT;
     
     void onCharacterSelected(CharacterType c);
+    std::string characterKey(CharacterType c) const;
     std::string selectedCharacterKey() const;
     bool characterTypeFromKey(const std::string& key, CharacterType& out) const;
+    bool isCharacterClaimed(CharacterType c) const;
+    bool isCharacterTakenByOther(CharacterType c) const;
+    void refreshCharacterPortraitStates();
+    void setCharacterButtonColor(const std::shared_ptr<cugl::scene2::Button>& button,
+                                 const std::string& imageName, cugl::Color4 color);
     void configureStartButton();
     
 public:
