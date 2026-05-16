@@ -115,6 +115,12 @@ protected:
     bool  _gameEnded;
     /**Timer for end of game**/
     float _timer = 0;
+    /** round length in frames for the hud timer */
+    float _roundDuration = 0;
+    /** wall-clock time when the round actually entered gameplay */
+    Timestamp _roundStartTime;
+    /** whether the wall-clock round timer has started */
+    bool _roundTimerStarted = false;
 
     shared_ptr<AssetManager> _assets;
     /** list of rooms */
@@ -221,6 +227,8 @@ public:
     void initPhysics();
     /** initialize map once network is populated with random seed for this round */
     void initMap();
+    /** start the synced wall-clock round timer when gameplay begins */
+    void startRoundTimer();
     void spawnPlayers();
     /**
      * Returns true if the player is host.

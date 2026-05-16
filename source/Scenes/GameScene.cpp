@@ -217,6 +217,8 @@ void GameScene::reset()
     _pendingInventoryTapIndex = -1;
     _currOverlappedItem = -1;
     _timer = 0;
+    _roundDuration = 0;
+    _roundTimerStarted = false;
     _glowItemId = -1;
     _playerWalkSoundCooldown = 0.0f;
     _lastPlayerHealthForSound = -1;
@@ -329,7 +331,9 @@ void GameScene::rebuildMapForRun() {
     obs->setBodyType(b2_staticBody);
     _world->addObstacle(obs);
     //obs->setPosition(0,0);
-    _timer = _map->getTime() * 60;
+    _roundDuration = _map->getTime() * 60;
+    _timer = _roundDuration;
+    _roundTimerStarted = false;
 
     if (_networkCtrl->isHost()) {
         spawnItemsFromMap();
@@ -339,6 +343,13 @@ void GameScene::rebuildMapForRun() {
     if (_player) {
         updateCameraFollow();
     }
+}
+
+void GameScene::startRoundTimer() {
+    // use wall-clock time so the countdown keeps moving if the app is backgrounded
+    _roundStartTime.mark();
+    _roundTimerStarted = true;
+    _timer = _roundDuration;
 }
 
 void GameScene::spawnItemsFromMap() {
@@ -618,10 +629,13 @@ void GameScene::preUpdate(float dt)
         return;
     }
 
-    if (_timer > 0) {
-        _timer -= 1;
+    if (!_roundTimerStarted) {
+        startRoundTimer();
     }
-    if (_timer == 0) {
+    Timestamp now;
+    float elapsedFrames = Timestamp::ellapsedMillis(_roundStartTime, now) * 0.001f * 60.0f;
+    _timer = std::max(0.0f, _roundDuration - elapsedFrames);
+    if (_timer == 0.0f) {
         bool won = _quota <= _depositedValue;
 //        _playerWon = won;
         _networkCtrl->pushOutEvent(EndGameEvent::allocEndGameEvent(won));

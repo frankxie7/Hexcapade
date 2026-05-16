@@ -556,6 +556,7 @@ void GeometryApp::updateSelectScene(float dt) {
             CULog("in start");
             _selectScene.setActive(false);
             _gameplay.spawnPlayers();
+            _gameplay.startRoundTimer();
             //_selectScene.release();
             _gameplay.setActive(true); // alr has connection from host/client scene
             // entering gameplay replaces menu music with the looping game track
